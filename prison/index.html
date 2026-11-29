@@ -1433,7 +1433,7 @@ function renderToday(c){
       const cw=c.wm.cur,left=Math.max(0,cw.need-cw.done),skip=canSkipToday(P,t,c.wm);
       // после отчёта тренировку можно пройти ещё раз — по желанию, баллы и срок не меняются
       const again=l.done?`<a class="btn small ghost again" href="${esc(w.url)}" target="_blank" rel="noopener" data-act="again" title="Пройти эту тренировку ещё раз — по желанию">Ещё раз${l.again?` · ${l.again}`:''}</a>`:'';
-      Q.push({icon:'train',opt:skip,done:!!l.done,pts:PTS.train,after:many?'':again,below,title:many?`Тренировки дня · ≈ ${tot} мин`:esc(pn(w.program))+(wMin(w)?` <span class="d">· ${wMin(w)} мин</span>`:''),sub:`${l.done?'':left===0?'сверх нормы · ':skip?'по желанию · ':'обязательная · '}${many?'основная + дополнительная, чтобы набралось ${dayMinTxt(P)} · ':''}неделя ${cw.done}/${cw.need}${l.opened&&!l.done?` · <a href="${esc(w.url)}" target="_blank" rel="noopener" style="color:inherit">открыть снова</a>`:''}`,right})}}
+      Q.push({icon:'train',opt:skip,done:!!l.done,pts:PTS.train,after:many?'':again,below,title:many?`Тренировка дня · ≈ ${tot} мин <button class="hint" data-hint="parts" aria-label="Почему две тренировки" style="width:18px;height:18px;font-size:.68rem">?</button>`:esc(pn(w.program))+(wMin(w)?` <span class="d">· ${wMin(w)} мин</span>`:''),sub:`${l.done?'':left===0?'сверх нормы · ':skip?'по желанию · ':'обязательная · '}${many?'2 видео подряд — вместе как раз твои '+dayMinTxt(P)+' в день · ':''}неделя ${cw.done}/${cw.need}${l.opened&&!l.done?` · <a href="${esc(w.url)}" target="_blank" rel="noopener" style="color:inherit">открыть снова</a>`:''}`,right})}}
   const md=P.menu&&P.menu['d'+t];
   Q.push({icon:'food',done:!!l.food,pts:PTS.food,title:'Питание по меню',sub:`${md?Math.round(MEALS.reduce((s,[k])=>s+kcalOf(md[k],P),0)*md.f)+' ккал · ':''}<a href="#" data-go="menu" style="color:inherit">меню</a>`,right:'<button class="btn small ghost" data-act="food">Ела</button>'});
   const bq=bonusOf(t);
@@ -1823,6 +1823,7 @@ function hintHtml(key){
   if(key==='cook')return'Не любишь стоять у плиты? Выбери «раз в 2 дня» или «раз в 3 дня» — меню будет повторяться несколько дней подряд. Готовишь один раз сразу на несколько дней, калорийность та же, а список продуктов посчитан на все дни.';
   if(key==='shop')return'Сумма по рецептам за выбранные дни, с твоими порциями и числом едоков. Соль и специи — в конце списка.';
   if(key==='steps')return`Вноси шаги раз в день — по шагомеру в телефоне, часах или браслете. Можно внести за прошлые дни, если забыла. Цель по умолчанию ${nf(STEP_GOAL)}, её можно поменять. Шаги — для тебя: на срок и баллы они не влияют, а вот ходить больше — отличная поддержка похудения.`;
+  if(key==='parts')return`<b>Почему два видео.</b> В анкете ты выбрала тренироваться <b>${dayMinTxt(P)}</b> в день. Сегодняшняя тренировка короче, поэтому к ней добавлено ещё одно видео — вместе выходит нужное время. Это не шаги: просто включи оба видео по очереди и после каждого нажми «Готово». День засчитается, когда пройдены оба.<br><br>Шаги — отдельно, в карточке «Шаги» ниже: вноси вечером всё, что насчитал телефон или часы за день, вместе с тренировками.<br><br>Хочешь короче или длиннее — «План» → «Изменить настройки».`;
   if(key==='plan')return`Тренировка — на каждый день, <b>${dayMinTxt(P)}</b>: если основная короче, к ней добавляется дополнительная. Обязательны <b>${P.rider.perWeek} в неделю</b>, остальные по желанию (+баллы). Если неделя закроется с недобором — дата выхода сдвинется на недостающие дни. Подборка из твоего райдера: ${poolFor(P.rider,P.level).length} тренировок без повторов. «Тяжело» дважды — нагрузка ниже, «легко» трижды — уровень выше.`;
   if(key==='bonus'){const b=bonusOf(dayIdx(P.start));return`<b>${b[0]}.</b> ${b[1]}. +${PTS.bonus} балла.`}
   if(key.startsWith('badge:')){const b=BADGES.find(x=>x[0]===key.slice(6));const on=b[4](c,stats(P));return`<b>${b[2]}</b><br>${b[3]}.${on?' Получена.':' Ещё впереди.'}`}
@@ -2138,5 +2139,4 @@ function renderRc(){
 </script>
 </body>
 </html>
-
 
