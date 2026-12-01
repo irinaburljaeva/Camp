@@ -609,7 +609,9 @@ function mergeMarks(log,src,curWins){const add={};
       else if(f==='byCur'&&v[f]>(l[f]||0)){l[f]=v[f];add[`log.${k}.${f}`]=v[f]}});
     MAPF.forEach(f=>{if(v[f]&&typeof v[f]==='object'){const m={...v[f],...(l[f]||{})};if(JSON.stringify(m)!==JSON.stringify(l[f]||{})){l[f]=m;add[`log.${k}.${f}`]=m}}})});
   return add}
-function mergeMeas(list,srcMap){const have=new Set(list.map(m=>String(m.t)));let ch=false;Object.values(srcMap||{}).forEach(m=>{if(m&&m.t&&!have.has(String(m.t))){list.push(m);ch=true}});if(ch)list.sort((a,b)=>(a.t||0)-(b.t||0));return ch}
+function mergeMeas(list,srcMap){const have=new Set(list.map(m=>String(m.t)));let ch=false;Object.values(srcMap||{}).forEach(m=>{if(!m||!m.t)return;
+  if(!have.has(String(m.t))){list.push(m);ch=true;return}
+  const i=list.findIndex(x=>String(x.t)===String(m.t));if(m.byCur&&(!list[i].byCur||list[i].byCur<m.byCur)){list[i]=m;ch=true}});   /* правка куратора важнее старой копии */if(ch)list.sort((a,b)=>(a.t||0)-(b.t||0));return ch}
 async function syncJournal(){
   if(!realRef||!P||P.offlineNew||!FB_OK&&false)return;
   let j;try{const s=await wait(jRef().get({source:'server'}),15000);j=s.exists?s.data():null}catch(e){console.warn('journal get',e);return}
@@ -691,7 +693,7 @@ async function refresh(){
   finally{menuReady=true}
 }
 // страница сама подхватывает новую версию: старые вкладки больше не живут днями со старым кодом
-const APP_V='20261126b';let verAt=0;
+const APP_V='20261201a';let verAt=0;
 async function checkVersion(){
   if(location.protocol==='file:'||Date.now()-verAt<6e5)return;verAt=Date.now();
   try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_V='([^']+)'/);
@@ -1936,12 +1938,34 @@ function renderMarks(){
         <td>${e.rest?'<span class="s">отдых</span>':w?`<a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(pn(w.program))}</a>`:'—'}</td>
         ${MARKS.map(([k])=>e.rest&&k==='done'?'<td class="s">—</td>':`<td><button class="mk ${l[k]?'on':''}" data-d="${d}" data-k="${k}" aria-pressed="${!!l[k]}" aria-label="${l[k]?'Выполнено — снять':'Не выполнено — отметить'}">${l[k]?'✓':'—'}</button></td>`).join('')}<td>${l.steps?nf(l.steps):'<span class="s">—</span>'}</td></tr>`}
       h+='</table></div>'}
+    // замеры: куратор может исправить вес или внести его за прошедший день
+    const ms=(p.measurements||[]).filter(m=>m&&m.w).slice().sort((a,b)=>(b.t||0)-(a.t||0));
+    h+=`<h2 style="margin-top:22px">Замеры веса</h2>
+    <div class="minirow" style="grid-template-columns:1fr 1fr auto;margin-bottom:8px"><div><label for="cmD">Дата</label><input id="cmD" type="date" value="${iso(addDays(new Date(),-1))}" min="${esc(p.start)}" max="${iso(new Date())}"></div><div><label for="cmW">Вес, кг</label><input id="cmW" type="number" step="0.1" inputmode="decimal" placeholder="например, 82.2"></div><button class="btn green" data-cmadd="1">Внести</button></div>
+    <div class="tbl"><table class="marks"><tr><th>Дата</th><th>Вес, кг</th><th></th></tr>${ms.map(m=>`<tr><td>${fmtS(pd(m.date))}${m.byCur?' <span class="tag rest">куратор</span>':''}</td><td><input type="number" step="0.1" value="${m.w}" data-cmw="${m.t}" style="max-width:110px;padding:6px 8px"></td><td><button class="btn small ghost" data-cmsave="${m.t}">Сохранить</button></td></tr>`).join('')||'<tr><td colspan="3" class="s">Замеров нет</td></tr>'}</table></div>
+    <p class="note">Если на эту дату уже есть замер, «Внести» его заменит. Дата выхода пересчитается сама.</p>`;
   }
   panel('marks').innerHTML=h;
   const qi=$('markQ');if(qi){qi.oninput=()=>{markQ=qi.value;const pos=qi.selectionStart;renderMarks();const n=$('markQ');n.focus();n.setSelectionRange(pos,pos)}}
 }
+async function saveCurMeas(p,m,btn){
+  btn.disabled=true;const list=(p.measurements||[]).filter(x=>x&&x.t!==m.t);list.push(m);list.sort((a,b)=>(a.t||0)-(b.t||0));
+  try{await wait(Promise.all([db.collection(PART).doc(p.email).update({measurements:list}),
+      db.collection(PART).doc(p.email+'~log').set({start:p.start,meas:{[String(m.t)]:m}},{merge:true})]),15000);
+    p.measurements=list;const x=CUR.find(y=>y.p===p);if(x)x.c=calc(p);renderMarks();renderRed();renderAll();toast(`${p.name}: ${fmtS(pd(m.date))} — ${String(m.w).replace('.',',')} кг сохранено`)}
+  catch(err){btn.disabled=false;alert('Не сохранилось: '+(err.code||err.message))}
+}
 panel('marks').addEventListener('click',async e=>{
   const pk=e.target.closest('[data-pick]');if(pk){markSel=pk.dataset.pick;renderMarks();return}
+  const x0=CUR.find(({p})=>p.email===markSel);
+  const ad=e.target.closest('[data-cmadd]');if(ad&&x0){const p=x0.p,d=$('cmD').value,w=+String($('cmW').value).replace(',','.');
+    if(!d||d<p.start||d>iso(new Date()))return alert('Выбери дату внутри срока, не позже сегодня');if(!(w>=30&&w<=300))return alert('Проверь вес: число от 30 до 300');
+    const same=(p.measurements||[]).find(m=>m&&m.date===d&&m.w);
+    const m=same?{...same,w,byCur:Date.now()}:{date:d,w,t:pd(d).getTime()+12*36e5,byCur:Date.now()};
+    await saveCurMeas(p,m,ad);return}
+  const sv=e.target.closest('[data-cmsave]');if(sv&&x0){const p=x0.p,t=+sv.dataset.cmsave,inp=document.querySelector(`[data-cmw="${t}"]`),w=+String(inp.value).replace(',','.');
+    if(!(w>=30&&w<=300))return alert('Проверь вес: число от 30 до 300');const old=(p.measurements||[]).find(m=>m&&m.t===t);if(!old)return;
+    await saveCurMeas(p,{...old,w,byCur:Date.now()},sv);return}
   const b=e.target.closest('[data-k]');if(!b)return;
   const x=CUR.find(({p})=>p.email===markSel);if(!x)return;const p=x.p,d=+b.dataset.d,k=b.dataset.k,key='d'+d;
   p.log=p.log||{};const l=p.log[key]=p.log[key]||{};const on=!l[k];
