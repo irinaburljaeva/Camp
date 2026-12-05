@@ -141,6 +141,8 @@ button{font:inherit;cursor:pointer;border:none}
 .confetti i{position:absolute;top:-20px;width:9px;height:14px;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 
+html.embedded .header,html.embedded .shelf{position:static}
+html.embedded body{min-height:0}
 @media (max-width:560px){
   .logo-main{font-size:16px}
   .intro h1{font-size:30px}
@@ -387,6 +389,19 @@ function show(screen){
   $('#shelf').hidden = screen === 'intro';
   $('#counter').hidden = screen === 'intro';
   window.scrollTo(0,0);
+  postToParent({type:'shagaytuki-top'});
+}
+
+/* ===== встраивание через iframe (GetCourse): сообщаем высоту странице-родителю ===== */
+const inFrame = window.parent !== window;
+function postToParent(msg){ if(inFrame){ try{ window.parent.postMessage(msg, '*'); }catch(e){} } }
+if(inFrame){
+  document.documentElement.classList.add('embedded');
+  let lastH = 0;
+  const sendH = ()=>{ const h = Math.ceil(document.body.getBoundingClientRect().height); if(h !== lastH){ lastH = h; postToParent({type:'shagaytuki-height', h}); } };
+  new ResizeObserver(sendH).observe(document.body);
+  window.addEventListener('load', sendH);
+  setInterval(sendH, 1000);
 }
 
 /* ================= ЗУМ И ПЕРЕМЕЩЕНИЕ ================= */
@@ -606,7 +621,7 @@ async function onFound(){
   nextBtn.hidden = !done;
   nextBtn.textContent = cur === LEVELS.length-1 ? 'Получить справку о выписке →' : 'Следующая локация →';
   rx.hidden = false;
-  setTimeout(()=>rx.scrollIntoView({behavior:'smooth', block:'start'}), 900);
+  setTimeout(()=>{ if(inFrame) postToParent({type:'shagaytuki-scroll', y: rx.getBoundingClientRect().top + window.scrollY - 20}); else rx.scrollIntoView({behavior:'smooth', block:'start'}); }, 900);
 }
 
 reportBtn.onclick = ()=>{
