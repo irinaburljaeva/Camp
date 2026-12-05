@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Санаторий ШАГАЙ ДОМА — Найди бутылочки Шагайтуки</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=PT+Serif:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#F5EDD8;--cream2:#EDE0C4;--red:#D63025;--red2:#B82218;
+  --navy:#1B2A6B;--gold:#C8973A;--green:#3A7A3A;--dark:#1A1A1A;
+  --mid:#6B5A3A;--border:#C8B48A;--white:#FFFDF5;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--cream);color:var(--dark);font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+body{min-height:100vh;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer;border:none}
+[hidden]{display:none!important}
+
+/* ===== общие кнопки ===== */
+.btn{background:var(--red);color:#fff;font-family:'Oswald',sans-serif;letter-spacing:.08em;text-transform:uppercase;
+  font-size:15px;padding:13px 22px;border-radius:3px;box-shadow:0 3px 0 var(--red2);transition:transform .12s,box-shadow .12s}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--red2)}
+.btn.green{background:var(--green);box-shadow:0 3px 0 #285628}
+.btn.ghost{background:transparent;color:var(--mid);border:1.5px solid var(--border);box-shadow:none}
+.btn[disabled]{opacity:.45;cursor:default}
+
+/* ===== шапка ===== */
+.header{position:sticky;top:0;z-index:30;background:var(--cream);border-bottom:3px solid var(--red);
+  padding:10px 16px;display:flex;align-items:center;gap:12px}
+.logo{display:flex;align-items:center;gap:8px;min-width:0}
+.logo-star{color:var(--red);font-size:26px;line-height:1}
+.logo-top{font-family:'Oswald',sans-serif;font-size:10px;font-weight:600;letter-spacing:.2em;color:var(--red);text-transform:uppercase}
+.logo-main{font-family:'PT Serif',serif;font-style:italic;font-size:19px;color:var(--navy);line-height:1.1;white-space:nowrap}
+.counter{margin-left:auto;font-family:'Oswald',sans-serif;color:var(--navy);font-size:15px;letter-spacing:.05em;white-space:nowrap}
+.counter b{color:var(--red);font-size:20px}
+
+/* ===== полка с бутылочками ===== */
+.shelf{background:var(--navy);padding:8px 10px 0;position:sticky;top:57px;z-index:29}
+.shelf-row{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:repeat(10,1fr);gap:4px;align-items:end}
+.slot{position:relative;display:flex;flex-direction:column;align-items:center;background:none;padding:0 0 4px}
+.slot img{height:40px;width:auto;filter:grayscale(1) brightness(.55) opacity(.45);transition:filter .4s,transform .3s}
+.slot.done img{filter:none}
+.slot.current img{filter:grayscale(1) brightness(1.4) opacity(.7);transform:translateY(-3px)}
+.slot span{font-family:'Oswald',sans-serif;font-size:10px;color:rgba(255,255,255,.45);margin-top:2px}
+.slot.done span{color:var(--gold)}
+.slot.current span{color:#fff}
+.slot.current::after{content:"";position:absolute;bottom:0;left:15%;right:15%;height:3px;background:var(--gold)}
+.shelf-board{max-width:1000px;margin:0 auto;height:6px;background:linear-gradient(#8a5a2b,#5e3b19);border-radius:2px 2px 0 0}
+.slot.pop img{animation:pop .7s ease}
+@keyframes pop{0%{transform:scale(.3) translateY(10px)}60%{transform:scale(1.35) translateY(-6px)}100%{transform:none}}
+
+/* ===== интро ===== */
+.intro{max-width:620px;margin:0 auto;padding:26px 18px 50px;text-align:center}
+.eyebrow{font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:.22em;color:var(--red);text-transform:uppercase;margin-bottom:6px}
+.intro h1{font-family:'PT Serif',serif;font-style:italic;font-size:38px;line-height:1.1;color:var(--navy)}
+.intro .sub{font-family:'Oswald',sans-serif;letter-spacing:.14em;color:var(--mid);font-size:13px;text-transform:uppercase;margin-top:6px}
+.intro-bottle{height:250px;margin:18px auto 6px;display:block;filter:drop-shadow(0 12px 18px rgba(0,0,0,.18));animation:float 3.5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px) rotate(2deg)}}
+.letter{background:var(--white);border:1.5px solid var(--border);border-radius:3px;padding:18px 18px 16px;text-align:left;margin:16px 0 22px;
+  box-shadow:0 6px 0 var(--cream2);position:relative}
+.letter::before{content:"★ ПРЕДПИСАНИЕ ГЛАВВРАЧА ★";position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--cream);
+  padding:0 10px;font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:.15em;color:var(--red);white-space:nowrap}
+.letter p{font-family:'PT Serif',serif;font-size:16px;line-height:1.5;margin:8px 0}
+.rules{display:grid;gap:8px;text-align:left;margin:0 0 24px}
+.rule{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.4}
+.rule b{flex:0 0 26px;height:26px;border-radius:50%;background:var(--navy);color:var(--gold);display:grid;place-items:center;font-family:'Oswald',sans-serif}
+
+/* ===== игра ===== */
+.game{max-width:1000px;margin:0 auto;padding:12px 12px 60px}
+.loc{display:flex;align-items:baseline;gap:10px;margin:4px 2px 10px;flex-wrap:wrap}
+.loc-num{font-family:'Oswald',sans-serif;font-size:12px;letter-spacing:.15em;color:var(--red);text-transform:uppercase}
+.loc-name{font-family:'PT Serif',serif;font-style:italic;font-size:24px;color:var(--navy);line-height:1.1}
+
+.viewport{position:relative;width:100%;overflow:hidden;border-radius:4px;background:#cdbf9f;
+  border:3px solid var(--white);outline:1.5px solid var(--border);box-shadow:0 8px 24px rgba(60,40,10,.18);
+  touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;max-height:78vh}
+.viewport.zoomed{cursor:grab}
+.viewport.dragging{cursor:grabbing}
+.canvas{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;will-change:transform}
+.canvas img{display:block;width:100%;height:100%;pointer-events:none;-webkit-user-drag:none}
+.canvas img.fade{animation:fadeIn .5s ease}
+@keyframes fadeIn{from{opacity:.3}to{opacity:1}}
+
+.ring{position:absolute;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 3px var(--red),0 0 18px 6px rgba(255,255,255,.7);
+  pointer-events:none;animation:ring 1.4s ease-in-out infinite}
+@keyframes ring{50%{transform:scale(1.15);opacity:.75}}
+.hintzone{position:absolute;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(255,240,180,.0) 55%,rgba(255,240,180,.55) 70%,rgba(255,240,180,0) 72%);
+  border:3px dashed rgba(255,255,255,.9);animation:hint 2.8s ease forwards}
+@keyframes hint{0%{opacity:0;transform:scale(1.4)}15%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+.miss{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2px solid rgba(255,255,255,.95);
+  pointer-events:none;animation:miss .5s ease-out forwards}
+@keyframes miss{from{transform:scale(.3);opacity:1}to{transform:scale(1.2);opacity:0}}
+
+.loader{position:absolute;inset:0;display:grid;place-items:center;background:rgba(245,237,216,.6);z-index:3}
+.spin{width:34px;height:34px;border-radius:50%;border:4px solid rgba(27,42,107,.15);border-top-color:var(--red);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.tools{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.tool{background:var(--white);border:1.5px solid var(--border);color:var(--navy);border-radius:3px;height:42px;min-width:42px;padding:0 12px;
+  font-family:'Oswald',sans-serif;font-size:17px;letter-spacing:.04em;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.tool:active{background:var(--cream2)}
+.tool.hint{margin-left:auto;color:var(--mid);font-size:14px}
+.tip{font-size:12.5px;color:var(--mid);margin-top:8px;line-height:1.4}
+
+/* ===== карточка назначения ===== */
+.rx{margin-top:16px;background:var(--white);border:1.5px solid var(--border);border-radius:3px;padding:18px;box-shadow:0 6px 0 var(--cream2);
+  animation:slideUp .45s ease;scroll-margin-top:130px}
+@keyframes slideUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.rx-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.rx-head img{height:62px}
+.rx-head .eyebrow{margin:0 0 2px}
+.rx h2{font-family:'PT Serif',serif;font-style:italic;font-size:24px;color:var(--navy);line-height:1.15}
+.rx-text{font-family:'PT Serif',serif;font-size:16px;line-height:1.5;margin-bottom:14px}
+.rx-label{font-family:'Oswald',sans-serif;font-size:12px;letter-spacing:.16em;color:var(--red);text-transform:uppercase;margin-bottom:8px}
+.opts{display:grid;gap:8px;margin-bottom:14px}
+.opt{display:flex;gap:10px;align-items:center;padding:12px 14px;border:1.5px solid var(--border);border-radius:3px;background:#fff;cursor:pointer;
+  font-size:15px;line-height:1.35;transition:border-color .15s,background .15s}
+.opt input{accent-color:var(--red);width:18px;height:18px;flex:0 0 auto}
+.opt:has(input:checked){border-color:var(--red);background:#fff6f2}
+.rx-actions{display:flex;gap:10px;flex-wrap:wrap}
+.rx-actions .btn{flex:1 1 200px}
+.stamp{display:inline-block;font-family:'Oswald',sans-serif;letter-spacing:.12em;color:var(--green);border:2px solid var(--green);
+  padding:4px 10px;transform:rotate(-3deg);margin-bottom:12px;font-size:13px;text-transform:uppercase}
+
+/* ===== финал ===== */
+.final{max-width:620px;margin:0 auto;padding:28px 18px 60px;text-align:center}
+.cert{background:var(--white);border:2px solid var(--gold);outline:6px double var(--border);outline-offset:6px;padding:26px 18px;margin:22px 6px 30px}
+.cert h2{font-family:'PT Serif',serif;font-style:italic;font-size:32px;color:var(--navy);line-height:1.15;margin:6px 0 12px}
+.cert p{font-family:'PT Serif',serif;font-size:16px;line-height:1.5}
+.cert .rowb{display:flex;justify-content:center;flex-wrap:wrap;gap:2px;margin:16px 0}
+.cert .rowb img{height:46px}
+.final .btns{display:grid;gap:10px;max-width:320px;margin:0 auto}
+
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--navy);color:#fff;
+  padding:11px 16px;border-radius:3px;z-index:60;font-size:14.5px;box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:55;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:9px;height:14px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+
+@media (max-width:560px){
+  .logo-main{font-size:16px}
+  .intro h1{font-size:30px}
+  .slot img{height:32px}
+  .shelf{top:53px}
+  .loc-name{font-size:20px}
+  .tool.hint span{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">
+    <div class="logo-star">★</div>
+    <div>
+      <div class="logo-top">Шагай Дома</div>
+      <div class="logo-main">Санаторий</div>
+    </div>
+  </div>
+  <div class="counter" id="counter" hidden>Бутылочек: <b id="countNum">0</b>/<span id="countTotal">10</span></div>
+</header>
+
+<nav class="shelf" id="shelf" hidden>
+  <div class="shelf-row" id="shelfRow"></div>
+  <div class="shelf-board"></div>
+</nav>
+
+<!-- ===== Интро ===== -->
+<section class="intro" id="intro">
+  <div class="eyebrow">Интенсив «Санаторий» · Шагай Дома</div>
+  <h1>Найди бутылочки Шагайтуки</h1>
+  <div class="sub">Курс минеральных вод из 10 процедур</div>
+  <img class="intro-bottle" id="introBottle" alt="Бутылочка минеральной воды Шагайтуки">
+  <div class="letter">
+    <p>Дорогая отдыхающая! В нашем санатории случилось ЧП: целебная минералка <b>«Шагайтуки»</b> разбежалась по всей территории.</p>
+    <p>Одна бутылочка спряталась у костра, другая в столовой, третья — на танцплощадке… Говорят, эту воду пьют только те, кто много шагает, — поэтому найти её может лишь самая активная участница.</p>
+    <p>Собери все 10 бутылочек и выполни назначения главврача — и курс оздоровления засчитан!</p>
+  </div>
+  <div class="rules">
+    <div class="rule"><b>1</b><span>Ищи на картинке спрятанную бутылочку и нажми на неё. Можно приближать: щипком двумя пальцами, колесиком мыши или кнопками «+» и «−».</span></div>
+    <div class="rule"><b>2</b><span>Нашла — получишь назначение главврача. Выполни одну из двух процедур и отметься.</span></div>
+    <div class="rule"><b>3</b><span>Бутылочка встаёт на полку, и открывается следующая локация санатория.</span></div>
+  </div>
+  <button class="btn" id="startBtn" type="button">Заселиться в санаторий →</button>
+</section>
+
+<!-- ===== Игра ===== -->
+<main class="game" id="game" hidden>
+  <div class="loc">
+    <span class="loc-num" id="locNum">Локация 1 из 10</span>
+    <span class="loc-name" id="locName"></span>
+  </div>
+
+  <div class="viewport" id="viewport">
+    <div class="canvas" id="canvas">
+      <img id="sceneImg" alt="" draggable="false">
+    </div>
+    <div class="loader" id="loader"><div class="spin"></div></div>
+  </div>
+
+  <div class="tools">
+    <button class="tool" id="zoomOut" type="button" aria-label="Отдалить">−</button>
+    <button class="tool" id="zoomIn" type="button" aria-label="Приблизить">+</button>
+    <button class="tool" id="zoomReset" type="button" aria-label="Показать всю картинку">⤢</button>
+    <button class="tool hint" id="hintBtn" type="button">💡 <span>Подсказка</span></button>
+  </div>
+  <div class="tip" id="tip">Ищи зелёную бутылочку с красной крышкой. Двигай картинку пальцем, когда она приближена.</div>
+
+  <section class="rx" id="rx" hidden>
+    <div class="rx-head">
+      <img id="rxBottle" alt="">
+      <div>
+        <div class="eyebrow" id="rxEyebrow">Бутылочка найдена!</div>
+        <h2 id="rxTitle"></h2>
+      </div>
+    </div>
+    <p class="rx-text" id="rxText"></p>
+    <div id="rxDone" class="stamp" hidden>✓ Процедура принята</div>
+    <div class="rx-label">Назначение главврача — выбери одно:</div>
+    <div class="opts" id="opts"></div>
+    <div class="rx-actions">
+      <button class="btn" id="reportBtn" type="button">Процедура выполнена ✓</button>
+      <button class="btn green" id="nextBtn" type="button" hidden>Следующая локация →</button>
+    </div>
+  </section>
+</main>
+
+<!-- ===== Финал ===== -->
+<section class="final" id="final" hidden>
+  <div class="eyebrow">Выписка из санатория</div>
+  <div class="cert">
+    <div class="eyebrow">★ Справка ★</div>
+    <h2>Курс минеральных вод «Шагайтуки» пройден!</h2>
+    <p>Все 10 бутылочек найдены, все назначения главврача выполнены. Отдыхающая признана самой шагающей участницей санатория ШАГАЙ ДОМА.</p>
+    <div class="rowb" id="certRow"></div>
+    <p><i>Режим: шагать каждый день. Повторять курс по желанию.</i></p>
+  </div>
+  <div class="btns">
+    <button class="btn ghost" id="replayBtn" type="button">Пройти локации заново</button>
+  </div>
+</section>
+
+<div class="toast" id="toast"></div>
+<div class="confetti" id="confetti"></div>
+
+<script>
+/* ================= НАСТРОЙКИ ================= */
+const BOTTLE = '1796210260360.PNG';   // картинка бутылочки Шагайтуки
+
+/* box — где спрятана бутылочка: [x1, y1, x2, y2] в пикселях исходной картинки */
+const LEVELS = [
+  { img:'lvl1.jpg',  found:'lvl1found.jpg',  box:[238,831,259,900],
+    name:'Заезд у костра',
+    title:'С приездом в санаторий!',
+    text:'Чемоданы разобраны, флаг поднят, костёр горит. Первую бутылочку нашла — значит, оздоровление официально началось! Разгоняем кровь после дороги.',
+    options:['1 000 шагов по дому или во дворе','5 минут суставной разминки: шея, плечи, колени, стопы'] },
+  { img:'lvl2.jpg',  found:'lvl2found.jpg',  box:[876,716,898,780],
+    name:'Тихий час у реки',
+    title:'Минутка отдыха',
+    text:'Даже в санатории бывает тихий час. Можно полежать в шезлонге и послушать реку… а потом обязательно встать и немного пройтись, чтобы не уснуть до ужина.',
+    options:['Спокойная прогулка 15 минут','Растяжка спины и шеи 5 минут'] },
+  { img:'lvl3.jpg',  found:'lvl3found.jpg',  box:[1287,768,1313,844],
+    name:'Столовая',
+    title:'Диетическое меню',
+    text:'В столовой санатория всё по режиму: без спешки, с овощами и стаканом минералки перед едой. Шагайтуки — лучший аперитив!',
+    options:['Выпить стакан воды перед каждым приёмом пищи сегодня','Добавить овощи в каждый приём пищи сегодня'] },
+  { img:'lvl4.jpg',  found:'lvl4found.jpg',  box:[342,765,361,817],
+    name:'Терренкур',
+    title:'Лечебная ходьба',
+    text:'Терренкур — главная процедура любого уважающего себя санатория. Дозированная ходьба по маршруту творит чудеса с настроением и талией.',
+    options:['15 минут ходьбы в бодром темпе','3 000 шагов за день'] },
+  { img:'lvl5.jpg',  found:'lvl5found.jpg',  box:[999,947,1022,1011],
+    name:'Вечер танцев',
+    title:'Танцы на веранде',
+    text:'Огоньки горят, музыка играет, отдыхающие танцуют. Бутылочка нашлась прямо у колонки — значит, пора и тебе на танцпол!',
+    options:['10 минут танцев под любимую музыку','2 000 шагов под музыку'] },
+  { img:'lvl6.jpg',  found:'lvl6found.jpg',  box:[58,118,89,204],
+    name:'Зимний Шагай-трек',
+    title:'Свежий воздух',
+    text:'Снег хрустит, щёки румяные, термос с чаем в рюкзаке. Морозный воздух — тоже лечебная процедура, особенно в движении.',
+    options:['Прогулка 20 минут на свежем воздухе','10 минут ходьбы на месте с высоким подниманием коленей'] },
+  { img:'lvl7.jpg',  found:'lvl7found.jpg',  box:[45,604,66,669],
+    name:'Чаепитие на террасе',
+    title:'Самовар и разговоры',
+    text:'Вечер на террасе: самовар, плед, задушевные разговоры. Отдых — тоже часть оздоровления, если без лишних плюшек.',
+    options:['Травяной чай вместо сладкого десерта сегодня','5 минут спокойного дыхания перед сном'] },
+  { img:'lvl8.jpg',  found:'lvl8found.jpg',  box:[1274,461,1293,500],
+    name:'Танцы у главного корпуса',
+    title:'Зимняя дискотека',
+    text:'У главного корпуса снова музыка — зимняя дискотека в самом разгаре! Отдыхающие греются движением, и тебя ждут.',
+    options:['15 минут танцевальной тренировки','50 приседаний за день (можно частями)'] },
+  { img:'lvl9.jpg',  found:'lvl9found.jpg',  box:[54,603,78,648],
+    name:'Степ у озера',
+    title:'Зарядка от Димы',
+    text:'Дима уже со свистком и в отличном настроении: на берегу озера проходит степ-аэробика. Бутылочка пряталась в рюкзаке — опоздавшие не принимаются!',
+    options:['Тренировка от Димы','10 минут шагов на ступеньку или по лестнице'] },
+  { img:'lvl10.jpg', found:'lvl10found.jpg', box:[1394,394,1408,432],
+    name:'Зал лечебной физкультуры',
+    title:'Последняя бутылочка!',
+    text:'Финальная процедура — в зале ЛФК. Курс минеральных вод почти пройден, осталось последнее, самое важное назначение.',
+    options:['Полная тренировка Шагай Дома','10 000 шагов за день'] }
+];
+
+const STORE = 'shagaytuki_';           // префикс ключей в localStorage
+const MAX_ZOOM = 5;
+const TAP_TOLERANCE = 14;               // запас вокруг бутылочки, в экранных пикселях
+
+/* ================= ХРАНЕНИЕ ================= */
+const store = {
+  get(k){ try{ return localStorage.getItem(STORE+k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(STORE+k, v); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(STORE+k); }catch(e){} }
+};
+const isDone = i => store.get('done_'+i) === '1';
+const doneCount = () => LEVELS.filter((_,i)=>isDone(i)).length;
+const firstOpen = () => { const i = LEVELS.findIndex((_,k)=>!isDone(k)); return i === -1 ? LEVELS.length : i; };
+
+/* ================= ЭЛЕМЕНТЫ ================= */
+const $ = s => document.querySelector(s);
+const vp = $('#viewport'), cv = $('#canvas'), sceneImg = $('#sceneImg'), loader = $('#loader');
+const rx = $('#rx'), opts = $('#opts'), reportBtn = $('#reportBtn'), nextBtn = $('#nextBtn');
+
+let cur = 0, found = false, misses = 0, natW = 0, natH = 0, loadSeq = 0;
+
+/* ================= УТИЛИТЫ ================= */
+function preload(src){
+  return new Promise(res=>{
+    const im = new Image();
+    im.onload = ()=>res({src, w:im.naturalWidth, h:im.naturalHeight});
+    im.onerror = ()=>res({src, w:0, h:0});
+    im.src = src;
+  });
+}
+function toast(msg, t=1800){
+  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(()=>el.classList.remove('show'), t);
+}
+function confetti(){
+  const box = $('#confetti'); const colors = ['#D63025','#C8973A','#3A7A3A','#1B2A6B','#fff'];
+  for(let i=0;i<70;i++){
+    const p = document.createElement('i');
+    p.style.left = Math.random()*100+'vw';
+    p.style.background = colors[i%colors.length];
+    p.style.animationDuration = (1.6+Math.random()*1.6)+'s';
+    p.style.animationDelay = (Math.random()*.4)+'s';
+    box.appendChild(p);
+    setTimeout(()=>p.remove(), 3800);
+  }
+}
+const pct = (v, total) => (v/total*100)+'%';
+
+/* ================= ПОЛКА ================= */
+function buildShelf(){
+  const row = $('#shelfRow'); row.innerHTML = '';
+  LEVELS.forEach((L,i)=>{
+    const b = document.createElement('button');
+    b.className = 'slot'; b.type = 'button'; b.dataset.i = i;
+    b.innerHTML = `<img src="${BOTTLE}" alt=""><span>${i+1}</span>`;
+    b.title = L.name;
+    b.onclick = ()=>{
+      if(i <= firstOpen() && i < LEVELS.length) startLevel(i);
+      else toast('Сначала найди предыдущие бутылочки 🙂');
+    };
+    row.appendChild(b);
+  });
+}
+function updateShelf(popIndex){
+  document.querySelectorAll('.slot').forEach((s,i)=>{
+    s.classList.toggle('done', isDone(i));
+    s.classList.toggle('current', i === cur && !$('#game').hidden);
+    if(i === popIndex){ s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); }
+  });
+  $('#countNum').textContent = doneCount();
+}
+
+/* ================= ЭКРАНЫ ================= */
+function show(screen){
+  $('#intro').hidden = screen !== 'intro';
+  $('#game').hidden  = screen !== 'game';
+  $('#final').hidden = screen !== 'final';
+  $('#shelf').hidden = screen === 'intro';
+  $('#counter').hidden = screen === 'intro';
+  window.scrollTo(0,0);
+}
+
+/* ================= ЗУМ И ПЕРЕМЕЩЕНИЕ ================= */
+let s = 1, tx = 0, ty = 0;
+function vpSize(){ return {W: vp.clientWidth, H: vp.clientHeight}; }
+function clamp(){
+  const {W,H} = vpSize();
+  s = Math.min(MAX_ZOOM, Math.max(1, s));
+  tx = Math.min(0, Math.max(W - W*s, tx));
+  ty = Math.min(0, Math.max(H - H*s, ty));
+}
+function apply(){
+  clamp();
+  cv.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
+  vp.classList.toggle('zoomed', s > 1.01);
+}
+function zoomAt(px, py, newS){
+  const cx = (px - tx)/s, cy = (py - ty)/s;
+  s = Math.min(MAX_ZOOM, Math.max(1, newS));
+  tx = px - cx*s; ty = py - cy*s;
+  apply();
+}
+function resetZoom(){ s = 1; tx = 0; ty = 0; apply(); }
+function zoomToBox(box, targetS){
+  const {W,H} = vpSize();
+  const cx = (box[0]+box[2])/2/natW*W, cy = (box[1]+box[3])/2/natH*H;
+  s = targetS; tx = W/2 - cx*s; ty = H/2 - cy*s; apply();
+}
+
+const pts = new Map(); let g = null;
+function local(e){ const r = vp.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+function pinchInfo(){
+  const [a,b] = [...pts.values()];
+  return { d: Math.hypot(a.x-b.x, a.y-b.y) || 1, mx:(a.x+b.x)/2, my:(a.y+b.y)/2 };
+}
+vp.addEventListener('pointerdown', e=>{
+  vp.setPointerCapture(e.pointerId);
+  pts.set(e.pointerId, local(e));
+  if(pts.size === 1){
+    const p = local(e);
+    g = {type:'tap', sx:p.x, sy:p.y, tx0:tx, ty0:ty, moved:false};
+  } else if(pts.size === 2){
+    const pi = pinchInfo();
+    g = {type:'pinch', d0:pi.d, s0:s, cx:(pi.mx-tx)/s, cy:(pi.my-ty)/s};
+  }
+});
+vp.addEventListener('pointermove', e=>{
+  if(!pts.has(e.pointerId) || !g) return;
+  pts.set(e.pointerId, local(e));
+  if(g.type === 'pinch' && pts.size >= 2){
+    const pi = pinchInfo();
+    s = Math.min(MAX_ZOOM, Math.max(1, g.s0 * pi.d / g.d0));
+    tx = pi.mx - g.cx*s; ty = pi.my - g.cy*s;
+    apply();
+  } else if(pts.size === 1 && (g.type === 'tap' || g.type === 'pan')){
+    const p = local(e), dx = p.x - g.sx, dy = p.y - g.sy;
+    if(!g.moved && Math.hypot(dx,dy) > 8) g.moved = true;
+    if(g.moved && s > 1){
+      vp.classList.add('dragging');
+      tx = g.tx0 + dx; ty = g.ty0 + dy; apply();
+    }
+  }
+});
+function endPointer(e){
+  if(!pts.has(e.pointerId)) return;
+  const wasTap = g && g.type === 'tap' && !g.moved && pts.size === 1;
+  pts.delete(e.pointerId);
+  vp.classList.remove('dragging');
+  if(wasTap && e.type === 'pointerup') handleTap(e.clientX, e.clientY);
+  if(pts.size === 1){              // после щипка оставшийся палец — только двигает
+    const p = [...pts.values()][0];
+    g = {type:'pan', sx:p.x, sy:p.y, tx0:tx, ty0:ty, moved:true};
+  } else if(pts.size === 0) g = null;
+}
+vp.addEventListener('pointerup', endPointer);
+vp.addEventListener('pointercancel', endPointer);
+vp.addEventListener('wheel', e=>{
+  e.preventDefault();
+  const p = local(e);
+  zoomAt(p.x, p.y, s * Math.exp(-e.deltaY * 0.0018));
+}, {passive:false});
+
+$('#zoomIn').onclick = ()=>{ const {W,H} = vpSize(); zoomAt(W/2, H/2, s*1.6); };
+$('#zoomOut').onclick = ()=>{ const {W,H} = vpSize(); zoomAt(W/2, H/2, s/1.6); };
+$('#zoomReset').onclick = resetZoom;
+window.addEventListener('resize', apply);
+
+/* ================= ПОИСК ================= */
+function handleTap(clientX, clientY){
+  if(found || !natW) return;
+  const r = sceneImg.getBoundingClientRect();
+  const ix = (clientX - r.left) / r.width * natW;
+  const iy = (clientY - r.top)  / r.height * natH;
+  const tol = Math.max(8, TAP_TOLERANCE * natW / r.width);
+  const [x1,y1,x2,y2] = LEVELS[cur].box;
+  if(ix >= x1-tol && ix <= x2+tol && iy >= y1-tol && iy <= y2+tol){
+    onFound();
+  } else {
+    misses++;
+    const m = document.createElement('div'); m.className = 'miss';
+    const vr = vp.getBoundingClientRect();
+    m.style.left = (clientX - vr.left)+'px'; m.style.top = (clientY - vr.top)+'px';
+    vp.appendChild(m); setTimeout(()=>m.remove(), 520);
+    const phrases = ['Не здесь 🙂','Тут только листья 🍂','Мимо! Попробуй приблизить картинку 🔍','Почти… ищи дальше'];
+    if(misses % 2 === 1) toast(phrases[Math.floor(misses/2) % phrases.length], 1300);
+    if(misses === 5) setTimeout(()=>toast('Не получается? Нажми «💡 Подсказка»', 2200), 1400);
+  }
+}
+
+$('#hintBtn').onclick = ()=>{
+  if(found){ toast('Бутылочка уже найдена ✅'); return; }
+  if(!natW) return;
+  resetZoom();
+  const [x1,y1,x2,y2] = LEVELS[cur].box;
+  const R = natW * 0.11;                                   // радиус зоны подсказки
+  const ang = Math.random()*Math.PI*2, off = R*0.45;       // зона не центрирована точно на бутылке
+  let cx = (x1+x2)/2 + Math.cos(ang)*off, cy = (y1+y2)/2 + Math.sin(ang)*off;
+  const z = document.createElement('div'); z.className = 'hintzone';
+  z.style.left = pct(cx-R, natW); z.style.top = pct(cy-R, natH);
+  z.style.width = pct(2*R, natW); z.style.height = pct(2*R, natH);
+  cv.appendChild(z); setTimeout(()=>z.remove(), 2900);
+  toast('Бутылочка где-то в этом круге 👀', 2200);
+};
+
+/* ================= УРОВНИ ================= */
+async function startLevel(i){
+  cur = i; found = false; misses = 0;
+  store.set('level', i);
+  show('game');
+  const L = LEVELS[i];
+  $('#locNum').textContent = `Локация ${i+1} из ${LEVELS.length}`;
+  $('#locName').textContent = L.name;
+  rx.hidden = true; $('#tip').hidden = false;
+  cv.querySelectorAll('.ring,.hintzone').forEach(n=>n.remove());
+  updateShelf();
+  resetZoom();
+
+  const seq = ++loadSeq;
+  loader.hidden = false;
+  const im = await preload(L.img);
+  if(seq !== loadSeq) return;
+  natW = im.w; natH = im.h;
+  if(natW) vp.style.aspectRatio = `${natW} / ${natH}`;
+  sceneImg.src = im.src; sceneImg.classList.remove('fade'); void sceneImg.offsetWidth; sceneImg.classList.add('fade');
+  loader.hidden = true;
+  resetZoom();
+  preload(L.found);
+  if(LEVELS[i+1]) preload(LEVELS[i+1].img);
+
+  if(isDone(i)) toast('Эту бутылочку ты уже нашла — можно поискать ещё раз 🙂', 2200);
+}
+
+async function onFound(){
+  found = true;
+  const L = LEVELS[cur];
+  const seq = loadSeq;
+  const im = await preload(L.found);
+  if(seq !== loadSeq) return;
+  if(im.w) sceneImg.src = im.src;
+
+  const [x1,y1,x2,y2] = L.box;
+  const pad = Math.max(x2-x1, y2-y1) * 0.45;
+  const size = Math.max(x2-x1, y2-y1) + pad*2;
+  const ring = document.createElement('div'); ring.className = 'ring';
+  ring.style.left = pct((x1+x2)/2 - size/2, natW); ring.style.top = pct((y1+y2)/2 - size/2, natH);
+  ring.style.width = pct(size, natW); ring.style.height = pct(size, natH);
+  cv.appendChild(ring);
+  zoomToBox(L.box, Math.max(s, 2.2));
+  confetti();
+  toast('Бутылочка Шагайтуки найдена! 🍾', 1600);
+
+  $('#tip').hidden = true;
+  $('#rxEyebrow').textContent = `Бутылочка ${cur+1} из ${LEVELS.length} найдена!`;
+  $('#rxTitle').textContent = L.title;
+  $('#rxText').textContent = L.text;
+  opts.innerHTML = '';
+  L.options.forEach((label, k)=>{
+    const lab = document.createElement('label'); lab.className = 'opt';
+    lab.innerHTML = `<input type="radio" name="proc" value="${k}">`;
+    lab.appendChild(document.createTextNode(label));
+    opts.appendChild(lab);
+  });
+  const done = isDone(cur);
+  $('#rxDone').hidden = !done;
+  reportBtn.hidden = done;
+  nextBtn.hidden = !done;
+  nextBtn.textContent = cur === LEVELS.length-1 ? 'Получить справку о выписке →' : 'Следующая локация →';
+  rx.hidden = false;
+  setTimeout(()=>rx.scrollIntoView({behavior:'smooth', block:'start'}), 900);
+}
+
+reportBtn.onclick = ()=>{
+  const sel = opts.querySelector('input:checked');
+  if(!sel){ toast('Выбери, какую процедуру выполнила 🙂'); return; }
+  const first = !isDone(cur);
+  store.set('done_'+cur, '1');
+  store.set('choice_'+cur, sel.value);
+  store.set('level', Math.min(cur+1, LEVELS.length-1));
+  updateShelf(first ? cur : undefined);
+  $('#rxDone').hidden = false;
+  reportBtn.hidden = true;
+  nextBtn.hidden = false;
+  toast(cur === LEVELS.length-1 ? 'Последняя процедура принята! ✨' : 'Процедура принята, бутылочка на полке ✅', 1800);
+};
+
+nextBtn.onclick = ()=>{
+  const nxt = firstOpen();
+  if(nxt >= LEVELS.length){ showFinal(); return; }
+  startLevel(cur+1 < LEVELS.length && !isDone(cur+1) ? cur+1 : nxt);
+};
+
+function showFinal(){
+  show('final');
+  updateShelf();
+  const row = $('#certRow'); row.innerHTML = '';
+  LEVELS.forEach(()=>{ const im = document.createElement('img'); im.src = BOTTLE; im.alt = ''; row.appendChild(im); });
+  confetti(); setTimeout(confetti, 700);
+}
+
+$('#replayBtn').onclick = ()=>{
+  LEVELS.forEach((_,i)=>{ store.del('done_'+i); store.del('choice_'+i); });
+  store.set('level', 0);
+  updateShelf();
+  startLevel(0);
+};
+
+/* ================= СТАРТ ================= */
+$('#introBottle').src = BOTTLE;
+$('#rxBottle').src = BOTTLE;
+$('#countTotal').textContent = LEVELS.length;
+buildShelf();
+updateShelf();
+if(store.get('level') !== null) $('#startBtn').textContent = 'Продолжить лечение →';
+
+$('#startBtn').onclick = ()=>{
+  const open = firstOpen();
+  if(open >= LEVELS.length){ showFinal(); return; }
+  let saved = parseInt(store.get('level') || '0', 10);
+  if(!Number.isFinite(saved) || saved < 0 || saved > open) saved = open;
+  startLevel(saved);
+};
+</script>
+</body>
+</html>
