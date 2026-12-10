@@ -693,7 +693,7 @@ async function refresh(){
   finally{menuReady=true}
 }
 // страница сама подхватывает новую версию: старые вкладки больше не живут днями со старым кодом
-const APP_V='20261201a';let verAt=0;
+const APP_V='20261210a';let verAt=0;
 async function checkVersion(){
   if(location.protocol==='file:'||Date.now()-verAt<6e5)return;verAt=Date.now();
   try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_V='([^']+)'/);
@@ -911,7 +911,7 @@ function calc(p){
   const tone=p.track==='tone';
   if(!tone)weightAdj=weightShift(p,t,ms);
   const extra=weightAdj>0?Math.max(discipline,weightAdj):discipline+weightAdj;
-  const total=Math.max(t,p.planDays+extra-bonus);
+  const total=Math.max(t,p.planDays+extra-bonus+(+p.curAdj||0));   // curAdj — поправка срока куратором, дней
   const cur=lastWeight(p);
   const progress=tone?clamp(Math.round((t-1)/total*100),0,100):clamp(Math.round((p.startW-cur)/(p.startW-p.goal)*100),0,100);
   const lastM=ms.length?pd(ms[ms.length-1].date):pd(p.start);
@@ -1332,10 +1332,10 @@ function renderCabinet(){
   if(prev&&prev!==c.total&&!free){const el=$('relDate');el.classList.remove('flip');void el.offsetWidth;el.classList.add('flip');
     let why='';try{const o=JSON.parse(recall('sr_parts_'+P.email)||'null');if(o){const r=[];
       if(c.miss>o.miss)r.push('неделя закрылась с недобором тренировок');if(Math.floor(c.food/2)>Math.floor(o.food/2))r.push('дни без отметки питания');
-      if(c.weightAdj!==o.w)r.push(c.weightAdj>o.w?'вес снижается медленнее плана':'вес снижается быстрее плана');if(c.bonus>o.bonus)r.push('УДО');if(c.miss<o.miss)r.push('куратор поправил отметки');
+      if(c.weightAdj!==o.w)r.push(c.weightAdj>o.w?'вес снижается медленнее плана':'вес снижается быстрее плана');if(c.bonus>o.bonus)r.push('УДО');if((+P.curAdj||0)!==(o.adj||0))r.push('куратор изменил срок');if(c.miss<o.miss)r.push('куратор поправил отметки');
       if(r.length)why=': '+r.join(', ')}}catch(e){}
     toast(c.total<prev?`Дата выхода приблизилась на ${prev-c.total} ${pl(prev-c.total,'день','дня','дней')}${why}`:`Дата выхода отодвинулась на ${c.total-prev} ${pl(c.total-prev,'день','дня','дней')}${why}. Подробно — «?» у даты`)}
-  store('sr_parts_'+P.email,JSON.stringify({miss:c.miss,food:c.food,w:c.weightAdj,bonus:c.bonus}));
+  store('sr_parts_'+P.email,JSON.stringify({miss:c.miss,food:c.food,w:c.weightAdj,bonus:c.bonus,adj:+P.curAdj||0}));
   store(key,c.total);
   let ch='';
   if(!free&&c.t>=1)ch+=`<button class="chip2" data-hint="udo">УДО <span class="udo">${Array.from({length:UDO_DAYS},(_,i)=>`<i class="${i<c.run?'on':''}"></i>`).join('')}</span><b>${c.run}/${UDO_DAYS}</b></button>`;
@@ -1938,6 +1938,12 @@ function renderMarks(){
         <td>${e.rest?'<span class="s">отдых</span>':w?`<a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(pn(w.program))}</a>`:'—'}</td>
         ${MARKS.map(([k])=>e.rest&&k==='done'?'<td class="s">—</td>':`<td><button class="mk ${l[k]?'on':''}" data-d="${d}" data-k="${k}" aria-pressed="${!!l[k]}" aria-label="${l[k]?'Выполнено — снять':'Не выполнено — отметить'}">${l[k]?'✓':'—'}</button></td>`).join('')}<td>${l.steps?nf(l.steps):'<span class="s">—</span>'}</td></tr>`}
       h+='</table></div>'}
+    // срок: куратор задаёт, сколько дней осталось до выхода
+    const left=Math.max(0,c.total-Math.max(c.t,1)),adj=+p.curAdj||0;
+    h+=`<h2 style="margin-top:22px">Срок</h2>
+    <p class="lead" style="margin:4px 0 8px">Сейчас до выхода: <b>${left} ${pl(left,'день','дня','дней')}</b>, дата выхода ${fmt(addDays(pd(p.start),c.total-1))}.${adj?` <span class="tag rest">поправка куратора ${adj>0?'+':''}${adj}</span>`:''}</p>
+    <div class="minirow" style="grid-template-columns:1fr auto auto"><div><label for="ctLeft">Сделать до выхода, дней</label><input id="ctLeft" type="number" min="0" max="400" inputmode="numeric" value="${left}"></div><button class="btn green" data-ctset="1">Сохранить</button>${adj?'<button class="btn ghost" data-ctreset="1">Убрать поправку</button>':''}</div>
+    <p class="note">Дальше срок живёт как обычно: пропуски отодвигают дату, УДО и вес — приближают.</p>`;
     // замеры: куратор может исправить вес или внести его за прошедший день
     const ms=(p.measurements||[]).filter(m=>m&&m.w).slice().sort((a,b)=>(b.t||0)-(a.t||0));
     h+=`<h2 style="margin-top:22px">Замеры веса</h2>
@@ -1958,6 +1964,14 @@ async function saveCurMeas(p,m,btn){
 panel('marks').addEventListener('click',async e=>{
   const pk=e.target.closest('[data-pick]');if(pk){markSel=pk.dataset.pick;renderMarks();return}
   const x0=CUR.find(({p})=>p.email===markSel);
+  const ct=e.target.closest('[data-ctset],[data-ctreset]');if(ct&&x0){const p=x0.p,c=calc(p),t=Math.max(c.t,1);
+    let adj=0;if(ct.dataset.ctset){const want=Math.round(+$('ctLeft').value);if(!(want>=0&&want<=400))return alert('Введи число дней от 0 до 400');
+      adj=(+p.curAdj||0)+(want-(c.total-t));}
+    if(ct.dataset.ctreset&&!confirm('Убрать поправку куратора? Срок вернётся к расчётному.'))return;
+    ct.disabled=true;
+    try{await wait(db.collection(PART).doc(p.email).update({curAdj:adj||0,curAdjAt:Date.now()}),15000);p.curAdj=adj||0;p.curAdjAt=Date.now();x0.c=calc(p);renderMarks();renderRed();renderAll();
+      const l2=x0.c.total-Math.max(x0.c.t,1);toast(`${p.name}: до выхода ${l2} ${pl(l2,'день','дня','дней')}`)}
+    catch(err){ct.disabled=false;alert('Не сохранилось: '+(err.code||err.message))}return}
   const ad=e.target.closest('[data-cmadd]');if(ad&&x0){const p=x0.p,d=$('cmD').value,w=+String($('cmW').value).replace(',','.');
     if(!d||d<p.start||d>iso(new Date()))return alert('Выбери дату внутри срока, не позже сегодня');if(!(w>=30&&w<=300))return alert('Проверь вес: число от 30 до 300');
     const same=(p.measurements||[]).find(m=>m&&m.date===d&&m.w);
