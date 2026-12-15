@@ -122,9 +122,9 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .mpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;max-height:220px;overflow:auto}
 .mpick .s{font-weight:400;opacity:.75}
 .marks td,.marks th{text-align:center;vertical-align:middle}.marks td:first-child,.marks td:nth-child(2),.marks th:first-child,.marks th:nth-child(2){text-align:left}
-.mk{width:40px;height:34px;border:2px solid var(--line);border-radius:6px;background:transparent;font-size:1rem;font-weight:700;color:var(--steel);cursor:pointer}
-.mk.on{border-color:var(--release);background:#E8F3EC;color:var(--release)}
-.mk:disabled{opacity:.5}
+.marks .mk{width:40px;height:34px;border:2px solid var(--line);border-radius:6px;background:transparent;font-size:1rem;font-weight:700;color:var(--steel);cursor:pointer}
+.marks .mk.on{border-color:var(--release);background:#E8F3EC;color:var(--release)}
+.marks .mk:disabled{opacity:.5}
 .tag{font-size:.72rem;padding:3px 8px;border-radius:3px;font-weight:600;white-space:nowrap;display:inline-block}
 .tag.todo{background:#FBF3D6;color:#7A5B00}.tag.done{background:#E8F3EC;color:var(--release)}.tag.late{background:#F7E0DD;color:var(--alarm)}.tag.rest{background:#E4E5E0;color:var(--steel)}
 .adapt{background:var(--ink);color:#fff;border-radius:4px;padding:12px 14px;font-size:.9rem;margin-bottom:12px;border-left:6px solid var(--hazard)}
@@ -717,7 +717,7 @@ async function refresh(){
   finally{menuReady=true}
 }
 // страница сама подхватывает новую версию: старые вкладки больше не живут днями со старым кодом
-const APP_V='20261215d';let verAt=0;
+const APP_V='20261215e';let verAt=0;
 async function checkVersion(){
   if(location.protocol==='file:'||Date.now()-verAt<6e5)return;verAt=Date.now();
   try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_V='([^']+)'/);
@@ -2224,3 +2224,4 @@ function renderRc(){
 </script>
 </body>
 </html>
+
