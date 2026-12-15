@@ -281,6 +281,13 @@ section.quests{position:relative}
 .quest.bonus .qi{background:var(--hazard);color:var(--ink)}
 .quest.bonus.done .qi{background:var(--release);color:#fff}
 .daystamp{position:absolute;right:96px;top:22px;z-index:2;border:3px solid var(--release);color:var(--release);font-family:"Russo One";text-transform:uppercase;padding:4px 10px;transform:rotate(-9deg);font-size:.82rem;letter-spacing:.05em;background:rgba(243,243,240,.85);border-radius:3px;pointer-events:none}
+.nyx{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.nyx .gar{position:absolute;left:0;right:0;top:0;height:30px}
+.nyx .gar circle{animation:bulb 2.4s ease-in-out infinite}
+@keyframes bulb{0%,100%{opacity:1}50%{opacity:.35}}
+.nyx .fl{position:absolute;top:-12px;color:#fff;opacity:.5;font-size:10px;line-height:1;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(var(--dx),calc(var(--h) + 24px)) rotate(200deg)}}
+@media (prefers-reduced-motion:reduce){.nyx .gar circle,.nyx .fl{animation:none}.nyx .fl{display:none}}
 .daystamp.slam{animation:slam .55s cubic-bezier(.2,1.6,.4,1)}
 @keyframes slam{from{transform:rotate(-9deg) scale(2.6);opacity:0}to{transform:rotate(-9deg) scale(1);opacity:1}}
 
@@ -411,6 +418,7 @@ details.more{margin-top:10px}details.more summary{cursor:pointer;font-size:.85re
   <div class="wall" id="relCard">
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="chalk" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2"/></filter></defs></svg>
     <div class="wall-top"><span class="cellno" id="stamp">Камера</span><span style="display:flex;gap:8px;align-items:center"><span class="rankchip" id="rankChip"></span><button class="hint" data-hint="wall" aria-label="Что значат черты на стене" style="color:#DAD8CE">?</button></span></div>
+    <div class="nyx" id="nyx" aria-hidden="true"></div>
     <h1 id="hName"></h1><p class="line" id="hLine"></p>
     <div id="tallyBox"><svg class="tally" id="tally" role="img" aria-label="Дни срока"></svg></div>
     <div class="relrow" id="relRow"><div><span class="lbl"><span id="relLbl">Дата выхода</span> <button class="hint" data-hint="date" aria-label="Почему эта дата" style="color:var(--hazard);width:18px;height:18px;font-size:.68rem">?</button></span><div class="date" id="relDate">—</div></div><div class="left"><b id="daysLeft">—</b><span id="daysLeftL"></span></div></div>
@@ -699,7 +707,7 @@ async function refresh(){
   finally{menuReady=true}
 }
 // страница сама подхватывает новую версию: старые вкладки больше не живут днями со старым кодом
-const APP_V='20261215b';let verAt=0;
+const APP_V='20261215c';let verAt=0;
 async function checkVersion(){
   if(location.protocol==='file:'||Date.now()-verAt<6e5)return;verAt=Date.now();
   try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_V='([^']+)'/);
@@ -1189,7 +1197,17 @@ function openCabinet(){
   setTimeout(()=>loadNews(),900);
 }
 const whyText=p=>p.why.list.map(w=>w==='К событию'&&p.why.eventName?'к событию «'+p.why.eventName+'»':w.toLowerCase()).join(', ');
-function greeting(){const h=new Date().getHours();return h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер'}
+function greeting(){const n=new Date(),h=n.getHours(),m=n.getMonth(),d=n.getDate();
+  if((m===11&&d===31&&h>=18)||(m===0&&d<=3))return'С Новым годом';if(m===11&&d>=25)return'С наступающим';
+  return h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер'}
+/* Новогоднее оформление: само включается с 15 декабря по 10 января — гирлянда и снег на стене камеры */
+const nySeason=()=>{const n=new Date(),m=n.getMonth(),d=n.getDate();return(m===11&&d>=15)||(m===0&&d<=10)};
+function renderNY(){const box=$('nyx');if(!box)return;if(!nySeason()){box.innerHTML='';return}if(box.dataset.on)return;box.dataset.on=1;
+  const C=['#F2C94C','#E0584C','#7BE0A8','#6FB7FF','#F2994A'],N=16;let g='<svg class="gar" viewBox="0 0 320 30" preserveAspectRatio="none"><path d="M0 4 Q20 16 40 6 T80 6 T120 6 T160 6 T200 6 T240 6 T280 6 T320 4" fill="none" stroke="#5B5E57" stroke-width="1.2"/>';
+  for(let i=0;i<N;i++){const x=10+i*20,y=i%2?12:9;g+=`<line x1="${x}" y1="${y-3}" x2="${x}" y2="${y}" stroke="#5B5E57"/><circle cx="${x}" cy="${y+3}" r="3.4" fill="${C[i%C.length]}" style="animation-delay:${(i%4)*.6}s"/>`}
+  g+='</svg>';let f='';const H=box.clientHeight||360;
+  for(let i=0;i<18;i++)f+=`<span class="fl" style="left:${Math.round(Math.random()*100)}%;--h:${H}px;--dx:${Math.round(Math.random()*40-20)}px;animation-duration:${(9+Math.random()*9).toFixed(1)}s;animation-delay:-${(Math.random()*18).toFixed(1)}s;font-size:${(7+Math.random()*7).toFixed(0)}px">❄</span>`;
+  box.innerHTML=g+f}
 function personalLine(c){
   const t=c.t;
   if(c.finished)return c.tone?`${TONE_DAYS/7} недель позади — ты сильнее и выносливее, чем в первый день. Ты на свободе.`:`Ты сделала это: ${P.startW} → ${c.cur} кг. Личное дело закрыто, ты на свободе.`;
@@ -1323,7 +1341,7 @@ function renderStatus(c,s,pts){
 }
 function renderCabinet(){
   const c=calc(P),s=stats(P),pts=points(c,s),free=c.finished,rel=addDays(pd(P.start),c.total-1);
-  $('hName').textContent=`${greeting()}, ${P.name}`;$('hLine').textContent=personalLine(c);
+  $('hName').textContent=`${greeting()}, ${P.name}`;renderNY();$('hLine').textContent=personalLine(c);
   $('relCard').classList.toggle('free',free);
   $('stamp').textContent=free?'Освобождена':`Камера № ${P.num||dossierNo(P.email)}`;
   $('relLbl').textContent=free?'Вышла на свободу':c.t<1?'Заезд':'Дата выхода';
@@ -1458,7 +1476,7 @@ function renderToday(c){
   const RQ=Q.filter(q=>q.done||!q.opt),dn=RQ.filter(q=>q.done).length,r=18,C=2*Math.PI*r;
   $('qRing').innerHTML=`<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="${r}" fill="none" stroke="#DCDDD7" stroke-width="5"/><circle cx="22" cy="22" r="${r}" fill="none" stroke="${dn===RQ.length?'#1F7A4D':'#1F211D'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C*dn/RQ.length} ${C}" transform="rotate(-90 22 22)" style="transition:stroke-dasharray .5s"/></svg><b style="color:var(--ink)">${dn}/${RQ.length}</b>`;
   const core=dayOk(P,t,t,c.wm);
-  $('dayStamp').innerHTML=core?`<div class="daystamp ${justDone?'slam':''}">День засчитан</div>`:'';
+  $('dayStamp').innerHTML=core?`<div class="daystamp ${justDone?'slam':''}">День засчитан${nySeason()?' ❄':''}</div>`:'';
 }
 $('tipBox').onclick=e=>{const b=e.target.closest('[data-tipok]');if(!b)return;P.tips=[...(P.tips||[]),b.dataset.tipok];ref.update({tips:P.tips}).catch(console.warn);renderToday()};
 // «Начать сейчас»: для тех, кто выбрал отложенный старт и передумал
