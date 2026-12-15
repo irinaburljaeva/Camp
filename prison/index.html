@@ -285,9 +285,18 @@ section.quests{position:relative}
 .nyx .gar{position:absolute;left:0;right:0;top:0;height:30px}
 .nyx .gar circle{animation:bulb 2.4s ease-in-out infinite}
 @keyframes bulb{0%,100%{opacity:1}50%{opacity:.35}}
-.nyx .fl{position:absolute;top:-12px;color:#fff;opacity:.5;font-size:10px;line-height:1;animation:fall linear infinite}
-@keyframes fall{to{transform:translate(var(--dx),calc(var(--h) + 24px)) rotate(200deg)}}
-@media (prefers-reduced-motion:reduce){.nyx .gar circle,.nyx .fl{animation:none}.nyx .fl{display:none}}
+@media (prefers-reduced-motion:reduce){.nyx .gar circle,.nyg circle{animation:none}}
+/* новогоднее: полосатая «карамельная» лента, ёлочка у названия, шары над заданиями, гирлянда над вкладками */
+body.ny .stripe{background:repeating-linear-gradient(135deg,#C8372D 0 18px,#F6F3EA 18px 36px)}
+.nyt{display:none;width:22px;height:26px;vertical-align:-5px;margin-left:6px}body.ny .nyt{display:inline-block}
+.nyb{display:none;position:absolute;top:-2px;left:22px;width:120px;height:46px;pointer-events:none}body.ny .nyb{display:block}
+.quests{position:relative}body.ny .quests .qhead{padding-top:28px}
+.nyb .sw{transform-origin:top center;animation:sway 4s ease-in-out infinite}.nyb .sw:nth-child(2){animation-delay:-1.3s}.nyb .sw:nth-child(3){animation-delay:-2.6s}
+@keyframes sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+.nyg{display:none;position:absolute;left:0;right:0;top:0;height:11px;pointer-events:none}body.ny .nyg{display:block}
+.nyg circle{animation:bulb 2.4s ease-in-out infinite}
+body.ny .tabbar button[aria-selected=true]::before{background:#C8372D}
+@media (prefers-reduced-motion:reduce){.nyb .sw{animation:none}}
 .daystamp.slam{animation:slam .55s cubic-bezier(.2,1.6,.4,1)}
 @keyframes slam{from{transform:rotate(-9deg) scale(2.6);opacity:0}to{transform:rotate(-9deg) scale(1);opacity:1}}
 
@@ -383,7 +392,7 @@ details.more{margin-top:10px}details.more summary{cursor:pointer;font-size:.85re
 <div class="stripe"></div>
 <div class="wrap">
 <header>
-  <div class="brand">Строгий режим<small>интенсив-лагерь от ШАГАЙ ДОМА»</small></div>
+  <div class="brand">Строгий режим<svg class="nyt" viewBox="0 0 22 26" aria-hidden="true"><path d="M11 1 L4 10 h4 L2 18 h6 L1 24 h20 L14 18 h6 L14 10 h4 Z" fill="#2E7D4F"/><rect x="9.5" y="23" width="3" height="3" fill="#7A4E2D"/><circle cx="8" cy="13" r="1.4" fill="#E0584C"/><circle cx="14" cy="17" r="1.4" fill="#F2C94C"/><circle cx="10" cy="20" r="1.4" fill="#6FB7FF"/><path d="M11 0l.9 1.8 2 .3-1.4 1.4.3 2-1.8-.9-1.8.9.3-2-1.4-1.4 2-.3z" fill="#F2C94C"/></svg><small>интенсив-лагерь от ШАГАЙ ДОМА»</small></div>
   <div style="display:flex;gap:8px"><button class="toggle bell hidden" id="newsBtn" aria-label="Новые сообщения"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zm-2 15a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><b id="newsCnt"></b></button><button class="toggle hidden" id="tourBtn" aria-label="Как играть">?</button><button class="toggle" id="modeBtn">Кабинет куратора</button></div>
 </header>
 
@@ -433,6 +442,7 @@ details.more{margin-top:10px}details.more summary{cursor:pointer;font-size:.85re
     <div class="msg" id="finishMsg" style="color:var(--release)"></div>
   </section>
   <section class="quests" id="questSec">
+    <svg class="nyb" viewBox="0 0 120 46" aria-hidden="true"><g class="sw"><line x1="14" y1="0" x2="14" y2="22" stroke="#9A9D95"/><circle cx="14" cy="29" r="7.5" fill="#C8372D"/><rect x="11.5" y="20" width="5" height="3" fill="#C9A227"/></g><g class="sw"><line x1="50" y1="0" x2="50" y2="12" stroke="#9A9D95"/><circle cx="50" cy="19" r="6.5" fill="#2E7D4F"/><rect x="47.5" y="10" width="5" height="3" fill="#C9A227"/></g><g class="sw"><line x1="84" y1="0" x2="84" y2="17" stroke="#9A9D95"/><circle cx="84" cy="24" r="7" fill="#C9A227"/><rect x="81.5" y="15" width="5" height="3" fill="#9A7B1A"/></g></svg>
     <div class="qhead"><h2>Задания</h2><div class="ring" id="qRing"></div></div>
     <div id="dayStamp"></div>
     <div id="tipBox"></div>
@@ -490,7 +500,7 @@ details.more{margin-top:10px}details.more summary{cursor:pointer;font-size:.85re
   <button class="toggle" id="logoutBtn" style="margin-top:20px">Выйти</button>
  </div>
 </div>
-<nav class="tabbar hidden" id="tabbar" role="tablist" aria-label="Разделы">
+<nav class="tabbar hidden" id="tabbar" role="tablist" aria-label="Разделы"><svg class="nyg" viewBox="0 0 400 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2 Q25 9 50 3 T100 3 T150 3 T200 3 T250 3 T300 3 T350 3 T400 2" fill="none" stroke="#9A9D95" stroke-width="1"/><circle cx="12" cy="5" r="2.6" fill="#F2C94C" style="animation-delay:0.0s"/><circle cx="37" cy="7" r="2.6" fill="#E0584C" style="animation-delay:0.6s"/><circle cx="62" cy="5" r="2.6" fill="#2E7D4F" style="animation-delay:1.2s"/><circle cx="87" cy="7" r="2.6" fill="#6FB7FF" style="animation-delay:1.7999999999999998s"/><circle cx="112" cy="5" r="2.6" fill="#F2C94C" style="animation-delay:0.0s"/><circle cx="137" cy="7" r="2.6" fill="#E0584C" style="animation-delay:0.6s"/><circle cx="162" cy="5" r="2.6" fill="#2E7D4F" style="animation-delay:1.2s"/><circle cx="187" cy="7" r="2.6" fill="#6FB7FF" style="animation-delay:1.7999999999999998s"/><circle cx="212" cy="5" r="2.6" fill="#F2C94C" style="animation-delay:0.0s"/><circle cx="237" cy="7" r="2.6" fill="#E0584C" style="animation-delay:0.6s"/><circle cx="262" cy="5" r="2.6" fill="#2E7D4F" style="animation-delay:1.2s"/><circle cx="287" cy="7" r="2.6" fill="#6FB7FF" style="animation-delay:1.7999999999999998s"/><circle cx="312" cy="5" r="2.6" fill="#F2C94C" style="animation-delay:0.0s"/><circle cx="337" cy="7" r="2.6" fill="#E0584C" style="animation-delay:0.6s"/><circle cx="362" cy="5" r="2.6" fill="#2E7D4F" style="animation-delay:1.2s"/><circle cx="387" cy="7" r="2.6" fill="#6FB7FF" style="animation-delay:1.7999999999999998s"/></svg>
   <button role="tab" data-go="today" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5v14M9 5v14M13 5v14M17 5v14M3 15 20 8"/></svg>Сегодня</button>
   <button role="tab" data-go="menu" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 1.5"/></svg>Меню</button>
   <button role="tab" data-go="progress" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18 9 12l4 3 7-8"/><path d="M15 7h5v5"/></svg>Прогресс</button>
@@ -707,7 +717,7 @@ async function refresh(){
   finally{menuReady=true}
 }
 // страница сама подхватывает новую версию: старые вкладки больше не живут днями со старым кодом
-const APP_V='20261215c';let verAt=0;
+const APP_V='20261215d';let verAt=0;
 async function checkVersion(){
   if(location.protocol==='file:'||Date.now()-verAt<6e5)return;verAt=Date.now();
   try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_V='([^']+)'/);
@@ -1202,12 +1212,11 @@ function greeting(){const n=new Date(),h=n.getHours(),m=n.getMonth(),d=n.getDate
   return h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер'}
 /* Новогоднее оформление: само включается с 15 декабря по 10 января — гирлянда и снег на стене камеры */
 const nySeason=()=>{const n=new Date(),m=n.getMonth(),d=n.getDate();return(m===11&&d>=15)||(m===0&&d<=10)};
-function renderNY(){const box=$('nyx');if(!box)return;if(!nySeason()){box.innerHTML='';return}if(box.dataset.on)return;box.dataset.on=1;
+function renderNY(){const box=$('nyx');document.body.classList.toggle('ny',nySeason());if(!box)return;if(!nySeason()){box.innerHTML='';return}if(box.dataset.on)return;box.dataset.on=1;
   const C=['#F2C94C','#E0584C','#7BE0A8','#6FB7FF','#F2994A'],N=16;let g='<svg class="gar" viewBox="0 0 320 30" preserveAspectRatio="none"><path d="M0 4 Q20 16 40 6 T80 6 T120 6 T160 6 T200 6 T240 6 T280 6 T320 4" fill="none" stroke="#5B5E57" stroke-width="1.2"/>';
   for(let i=0;i<N;i++){const x=10+i*20,y=i%2?12:9;g+=`<line x1="${x}" y1="${y-3}" x2="${x}" y2="${y}" stroke="#5B5E57"/><circle cx="${x}" cy="${y+3}" r="3.4" fill="${C[i%C.length]}" style="animation-delay:${(i%4)*.6}s"/>`}
-  g+='</svg>';let f='';const H=box.clientHeight||360;
-  for(let i=0;i<18;i++)f+=`<span class="fl" style="left:${Math.round(Math.random()*100)}%;--h:${H}px;--dx:${Math.round(Math.random()*40-20)}px;animation-duration:${(9+Math.random()*9).toFixed(1)}s;animation-delay:-${(Math.random()*18).toFixed(1)}s;font-size:${(7+Math.random()*7).toFixed(0)}px">❄</span>`;
-  box.innerHTML=g+f}
+  g+='</svg>';box.innerHTML=g}
+renderNY();
 function personalLine(c){
   const t=c.t;
   if(c.finished)return c.tone?`${TONE_DAYS/7} недель позади — ты сильнее и выносливее, чем в первый день. Ты на свободе.`:`Ты сделала это: ${P.startW} → ${c.cur} кг. Личное дело закрыто, ты на свободе.`;
@@ -2215,4 +2224,3 @@ function renderRc(){
 </script>
 </body>
 </html>
-
