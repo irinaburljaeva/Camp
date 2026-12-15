@@ -252,6 +252,11 @@ section.quests{position:relative}
 .steps .bar{margin:8px 0 10px}
 .steps .minirow{grid-template-columns:1fr auto}
 .steps.hit{background:#EEF6F0;border-color:#BFDCC9}
+.vol{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.vol div{border:1.5px solid var(--line);border-radius:8px;padding:10px;background:#fff}
+.vol span{display:block;font-size:.74rem;color:var(--steel)}.vol b{font-family:"Russo One";font-size:1.05rem}
+.vol i{display:block;font-style:normal;font-size:.8rem;margin-top:2px}.vol i.dn{color:var(--release);font-weight:600}
+.voltbl{width:100%;border-collapse:collapse;font-size:.84rem;margin-top:6px}.voltbl td,.voltbl th{padding:6px 4px;border-bottom:1px dashed var(--line);text-align:right}.voltbl td:first-child,.voltbl th:first-child{text-align:left}
 .sstat{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}
 .sstat div{border:1.5px solid var(--line);border-radius:8px;padding:10px;background:#fff}
 .sstat b{display:block;font-family:"Russo One";font-size:1.05rem}
@@ -446,6 +451,7 @@ details.more{margin-top:10px}details.more summary{cursor:pointer;font-size:.85re
     <div class="msg" id="measMsg"></div>
     <svg class="chart" id="chart" viewBox="0 0 600 220" role="img" aria-label="График веса: план, факт и прогноз"></svg>
     <div class="legend"><span><i style="border-color:#9A9D95;border-top-style:dashed"></i>план</span><span><i style="border-color:#1F211D"></i>факт</span><span><i style="border-color:#D9A800;border-top-style:dashed"></i>прогноз</span></div>
+    <div id="volBox"></div>
   </section>
   <section id="stepsSec">
     <div class="h2row"><h2>Шаги <button class="hint" data-hint="steps" aria-label="Как считаются шаги">?</button></h2><button class="toggle" id="stepGoalBtn"></button></div>
@@ -693,7 +699,7 @@ async function refresh(){
   finally{menuReady=true}
 }
 // страница сама подхватывает новую версию: старые вкладки больше не живут днями со старым кодом
-const APP_V='20261210a';let verAt=0;
+const APP_V='20261215b';let verAt=0;
 async function checkVersion(){
   if(location.protocol==='file:'||Date.now()-verAt<6e5)return;verAt=Date.now();
   try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_V='([^']+)'/);
@@ -874,26 +880,24 @@ function dayOk(p,t,d,wm){const e=p.plan[d-1]||{},l=p.log['d'+d]||{};if(!l.food)r
 /* ================= РАСЧЁТ ДАТЫ ВЫХОДА ================= */
 function lastWeight(p){const m=(p.measurements||[]).filter(x=>x.w);return m.length?m[m.length-1].w:p.startW}
 function avgWeek(p){const m=(p.measurements||[]).filter(x=>x.w);if(!m.length)return p.startW;const lastD=pd(m[m.length-1].date);const wk=m.filter(x=>(lastD-pd(x.date))/DAY<7);return wk.reduce((s,x)=>s+x.w,0)/wk.length}
-/* Поправка срока по весу — мягкая, чтобы не пугать скачками:
-   • считается только с 15-го дня (первые две недели вес скачет из-за воды) и при 3+ взвешиваниях;
-   • вес берётся по линии тренда за последние 2 недели, а не по одному замеру;
-   • не больше ±7 дней за весь срок и не быстрее чем на 1 день за 3 дня — дата не может прыгнуть разом. */
-const W_FROM=15,W_CAP=7;
-function weightTrend(p,t,ms){
-  const pts=ms.map(m=>({x:dayIdx(p.start)-Math.round((pd(iso(new Date()))-pd(m.date))/DAY),y:m.w}));
-  let use=pts.filter(q=>q.x>=t-14);if(use.length<3||Math.max(...use.map(q=>q.x))-Math.min(...use.map(q=>q.x))<5)use=pts;
-  if(use.length<2)return null;
-  const n=use.length,mx=use.reduce((a,q)=>a+q.x,0)/n,my=use.reduce((a,q)=>a+q.y,0)/n;
-  const sxx=use.reduce((a,q)=>a+(q.x-mx)**2,0);if(!sxx)return null;
-  const k=use.reduce((a,q)=>a+(q.x-mx)*(q.y-my),0)/sxx;return my+k*(t-mx);
-}
+/* Поправка срока по весу — раз в неделю и с запасом на «плато»:
+   • взвешивание раз в 7 дней; считается с 15-го дня и только в «день проверки» (15, 22, 29…) — между ними дата из-за веса не меняется;
+   • берётся лучший из двух последних недельных весов: если вес постоял неделю, а потом ушёл, это засчитывается;
+   • если сброшено не меньше 70% от плана к этому дню — срок не меняется (мышцы, вода, отёки);
+   • поправка каждую неделю считается заново, а не копится: вес догнал план — добавленные дни уходят сами;
+   • отстала — плюс 1–3 дня (не больше 3), обгоняет — минус до 7 дней. */
+const W_FROM=15,W_CAP=7,W_PEN=3,MEAS_EVERY=7;
+const mDay=(p,m)=>Math.round((pd(m.date)-pd(p.start))/DAY)+1;
+function weekW(p,ms,end){const a=ms.filter(m=>{const d=mDay(p,m);return d>end-7&&d<=end});return a.length?a.reduce((s,m)=>s+m.w,0)/a.length:null}
 function weightShift(p,t,ms){
-  if(t<W_FROM||ms.length<3)return 0;
-  const now=weightTrend(p,t,ms);if(now==null)return 0;
-  const lost=p.startW-now,need=p.startW-p.goal;if(need<=0)return 0;
-  const raw=lost>0.2?Math.round(need/lost*(t-1))-p.planDays:W_CAP;
-  const ramp=Math.min(W_CAP,1+Math.floor((t-W_FROM)/3));      // растёт постепенно
-  return clamp(raw,-ramp,ramp);
+  if(t<W_FROM||ms.length<2)return 0;
+  const cp=W_FROM+7*Math.floor((t-W_FROM)/7);
+  const a=weekW(p,ms,cp),b=weekW(p,ms,cp-7),w=[a,b].filter(x=>x!=null);if(!w.length)return 0;
+  const now=Math.min(...w),need=p.startW-p.goal;if(need<=0)return 0;
+  const plan=need*Math.min(1,(cp-1)/p.planDays),lost=p.startW-now,r=plan>0?lost/plan:1;
+  if(r>=1.15){const proj=Math.round(need/lost*(cp-1));return clamp(proj-p.planDays,-W_CAP,0)}
+  if(r>=0.7)return 0;
+  return r>=0.5?1:r>=0.3?2:W_PEN;
 }
 function calc(p){
   const t=dayIdx(p.start),wm=weekMiss(p,t);let food=0,run=0,bonus=0;
@@ -1194,7 +1198,7 @@ function personalLine(c){
   const ye=P.plan[t-2],yl=P.log['d'+(t-1)]||{};
   if(t>1&&c.wm.miss.has(t-1))return`На прошлой неделе не хватило тренировок до нормы — дата выхода отъехала. Эту неделю можно закрыть без потерь.`;
   if(t===1)return`Первый день режима. Всё, что ниже, собрано под тебя — начни с тренировки.`;
-  if(c.measAgo>=3)return`Сегодня день замеров: ${c.measAgo} ${pl(c.measAgo,'день','дня','дней')} без взвешивания. Встань на весы утром, до завтрака.`;
+  if(c.measAgo>=MEAS_EVERY)return`Сегодня день замеров: ${c.measAgo} ${pl(c.measAgo,'день','дня','дней')} без взвешивания. Встань на весы утром, до завтрака.`;
   if(c.streak>=2)return`${c.streak} ${pl(c.streak,'день','дня','дней')} подряд без единого пропуска. Ещё ${UDO_DAYS-c.run} — и минус день срока.`;
   const lost=P.startW-c.cur;
   if(!c.tone&&lost>=.5)return`Минус ${g(lost)} кг с первого дня — это ${c.progress}% пути к ${P.goal} кг.`;
@@ -1363,7 +1367,7 @@ function pickTip(c,e,l){
   if(l.done&&!l.feel&&ok('feel'))return'feel';
   if(ok('quota'))return'quota';
   if(c.miss>0&&ok('miss'))return'miss';
-  if(c.measAgo>=3&&c.t>1&&ok('meas'))return'meas';
+  if(c.measAgo>=MEAS_EVERY&&c.t>1&&ok('meas'))return'meas';
   return null;
 }
 /* ---------- шаги ---------- */
@@ -1441,7 +1445,7 @@ function renderToday(c){
   const bq=bonusOf(t);
   Q.push({icon:'bonus',cls:'bonus',done:!!l.bonus,pts:PTS.bonus,title:`${bq[0]} <button class="hint" data-hint="bonus" aria-label="Подробнее" style="width:18px;height:18px;font-size:.68rem">?</button>`,sub:'бонус',right:'<button class="btn small ghost" data-act="bonus">Да</button>'});
   const measToday=(P.measurements||[]).some(m=>m.date===iso(new Date())&&t>1);
-  if(c.measAgo>=3||measToday)Q.push({icon:'meas',done:measToday,pts:PTS.meas,title:'Замеры',sub:'утром, натощак',right:'<button class="btn small ghost" data-go="progress">Внести</button>'});
+  if(c.measAgo>=MEAS_EVERY||measToday)Q.push({icon:'meas',done:measToday,pts:PTS.meas,title:'Замеры',sub:'утром, натощак',right:'<button class="btn small ghost" data-go="progress">Внести</button>'});
   h+=Q.map(quest).join('');
   // вчерашний день можно закрыть самой, если забыла или не успела отметить
   if(t>1){const y=t-1,ly=P.log['d'+y]||{},ey=P.plan[y-1]||{},nt=!ly.done&&ey.w&&!ey.rest,nf=!ly.food;
@@ -1543,12 +1547,28 @@ $('editRider').onclick=()=>{D={mode:'train',weight:lastWeight(P),age:P.age,rider
 $('editFood').onclick=()=>{const f=foodOf(P);D={mode:'food',noTags:f.noTags.slice(),noWordsStr:f.noWords.join(', '),household:P.household||1,simple:f.simple?1:0,cook:P.cook||1};startOnb(['food'],'food')};
 
 /* ================= ЗАМЕРЫ И ГРАФИК ================= */
-function renderMeas(c){
-  $('measDue').textContent=c.t<1?'':c.measAgo>=3?'пора взвеситься':`следующие через ${3-c.measAgo} ${pl(3-c.measAgo,'день','дня','дней')}`;
+const VOL=[['waist','Талия'],['hips','Бёдра'],['chest','Грудь']];
+function renderVol(){
+  const box=$('volBox');if(!box)return;const ms=(P.measurements||[]).filter(m=>m&&VOL.some(([k])=>m[k])).sort((a,b)=>pd(a.date)-pd(b.date)||(a.t||0)-(b.t||0));
+  if(!ms.length){box.innerHTML='';return}
+  const fc=n=>String(Math.round(n*10)/10).replace('.',',');
+  const cards=VOL.map(([k,n])=>{const a=ms.filter(m=>m[k]);if(!a.length)return`<div><span>${n}</span><b>—</b></div>`;const f=a[0][k],l=a[a.length-1][k],d=l-f;
+    return`<div><span>${n}</span><b>${fc(l)} см</b><i class="${d<0?'dn':''}">${a.length<2?'старт':d<0?`−${fc(-d)} см`:d>0?`+${fc(d)} см`:'без изменений'}</i></div>`}).join('');
+  const tot=VOL.reduce((s,[k])=>{const a=ms.filter(m=>m[k]);return a.length>1?s+(a[0][k]-a[a.length-1][k]):s},0);
+  box.innerHTML=`<div class="h2row" style="margin-top:18px"><h3 style="margin:0">Объёмы</h3>${tot>0?`<span class="note" style="margin:0">ушло ${fc(tot)} см</span>`:''}</div><div class="vol">${cards}</div>
+  ${ms.length>1?`<details class="more"><summary>Все замеры объёмов · ${ms.length}</summary><table class="voltbl"><tr><th>Дата</th>${VOL.map(([,n])=>`<th>${n}</th>`).join('')}</tr>${ms.slice().reverse().map(m=>`<tr><td>${fmtS(pd(m.date))}</td>${VOL.map(([k])=>`<td>${m[k]?fc(m[k]):'—'}</td>`).join('')}</tr>`).join('')}</table></details>`:''}`;
+}
+function renderMeas(c){renderVol();
+  $('measDue').textContent=c.t<1?'':c.measAgo>=MEAS_EVERY?'пора взвеситься':`следующие через ${MEAS_EVERY-c.measAgo} ${pl(MEAS_EVERY-c.measAgo,'день','дня','дней')}`;
   $('mW').placeholder=c.cur;
 }
 $('measBtn').onclick=async()=>{
-  const w=num($('mW').value);if(!w||w<30||w>300){$('measMsg').textContent='Введи вес в килограммах';return}
+  const w=num($('mW').value),vo=['mWaist','mHip','mChest'].some(id=>num($(id).value));
+  // можно внести только объёмы, без веса
+  if(!w&&vo){const m={date:iso(new Date()),waist:num($('mWaist').value),hips:num($('mHip').value),chest:num($('mChest').value),t:Date.now()};
+    P.measurements.push(m);$('measBtn').disabled=true;await put(ref.update({measurements:P.measurements,lastSeen:Date.now()}));['mWaist','mHip','mChest'].forEach(id=>$(id).value='');$('measMsg').textContent='';
+    $('measBtn').disabled=false;toast('Объёмы сохранены');renderVol();return}
+  if(!w||w<30||w>300){$('measMsg').textContent='Введи вес в килограммах';return}
   const m={date:iso(new Date()),w,waist:num($('mWaist').value),hips:num($('mHip').value),chest:num($('mChest').value),t:Date.now()};
   $('measBtn').disabled=true;
   try{
@@ -1817,10 +1837,10 @@ function hintHtml(key){
   if(key==='date'){const rows=[[P.track==='tone'?'Режим «Тонус»':`${P.startW} → ${P.goal} кг по ${g(P.weekly||Math.min(1,P.startW*.01))} кг/нед`,`${P.planDays} дн.`]];
     if(c.miss)rows.push(['Недобор тренировок до нормы',`+${c.miss}`]);if(Math.floor(c.food/2))rows.push([`${c.food} дн. без питания`,`+${Math.floor(c.food/2)}`]);
     if(c.weightAdj>0)rows.push(['Вес медленнее плана',`+${c.weightAdj}`]);if(c.weightAdj<0)rows.push(['Худеешь быстрее',`${c.weightAdj}`]);if(c.bonus)rows.push(['Условно-досрочное',`−${c.bonus}`]);rows.push(['Итого',`${c.total} дн.`]);
-    return`<b>Дата живая.</b> Пропуски отодвигают её, неделя без пропусков приближает. Вес учитывается с ${W_FROM}-го дня по среднему тренду, не больше чем на ±${W_CAP} дней и постепенно — не быстрее дня за 3 дня.<ul>${rows.map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('')}</ul>`}
+    return`<b>Дата живая.</b> Пропуски отодвигают её, неделя без пропусков приближает. Вес проверяется раз в неделю, с ${W_FROM}-го дня. Если сброшено хотя бы 70% от плана — срок не меняется; отстаёшь — максимум +${W_PEN} дня, и они уходят сами, как только вес догонит план; обгоняешь — до −${W_CAP} дней.<ul>${rows.map(([a,b])=>`<li><span>${a}</span><b>${b}</b></li>`).join('')}</ul>`}
   if(key==='udo')return`<b>Условно-досрочное.</b> ${UDO_DAYS} засчитанных дней подряд — минус день срока и +${PTS.udo} баллов. Сейчас подряд: ${c.run} из ${UDO_DAYS}.${c.bonus?` Уже заработано: −${c.bonus} ${pl(c.bonus,'день','дня','дней')} — после каждого УДО счёт начинается заново.`:''}<br><br>День идёт в серию, если отмечено питание и сделана тренировка (или её можно было пропустить без ущерба для нормы недели). Серия обнуляется, если в какой-то день не отмечено питание или неделя закрылась с пропуском.`;
   if(key==='points')return`<b>Баллы поведения</b><ul><li><span>Тренировка</span><b>+${PTS.train}</b></li><li><span>День по меню</span><b>+${PTS.food}</b></li><li><span>День без пропусков</span><b>+${PTS.perfect}</b></li><li><span>Бонус-задание</span><b>+${PTS.bonus}</b></li><li><span>Замеры</span><b>+${PTS.meas}</b></li><li><span>Отзыв</span><b>+${PTS.feel}</b></li><li><span>УДО</span><b>+${PTS.udo}</b></li></ul>`;
-  if(key==='meas')return'Раз в 3 дня, утром натощак. Колебания ±1–2 кг — норма: дата считается по среднему за неделю.';
+  if(key==='meas')return'Раз в неделю, утром натощак. Можно и чаще — для себя, но дата выхода считается по недельному весу: колебания и «плато» на неделю-другую — норма, мышцы и вода тоже весят.';
   if(key==='menu'){const f=foodOf(P),ex=[...f.noTags.map(x=>(FOODTAGS.find(y=>y[0]===x)||[,x])[1].toLowerCase()),...f.noWords];return`Собрано под твою норму <b>${P.kcal} ккал</b>${ex.length?', без: '+esc(ex.join(', ')):''}. Нажми на блюдо — рецепт в граммах твоей порции. ♥ — будет чаще, «Не предлагать» — исчезнет навсегда.`}
   if(key==='cook')return'Не любишь стоять у плиты? Выбери «раз в 2 дня» или «раз в 3 дня» — меню будет повторяться несколько дней подряд. Готовишь один раз сразу на несколько дней, калорийность та же, а список продуктов посчитан на все дни.';
   if(key==='shop')return'Сумма по рецептам за выбранные дни, с твоими порциями и числом едоков. Соль и специи — в конце списка.';
