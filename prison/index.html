@@ -717,7 +717,7 @@ async function refresh(){
   finally{menuReady=true}
 }
 // страница сама подхватывает новую версию: старые вкладки больше не живут днями со старым кодом
-const APP_V='20261215e';let verAt=0;
+const APP_V='20261216a';let verAt=0;
 async function checkVersion(){
   if(location.protocol==='file:'||Date.now()-verAt<6e5)return;verAt=Date.now();
   try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_V='([^']+)'/);
@@ -1990,7 +1990,9 @@ function renderMarks(){
     h+=`<h2 style="margin-top:22px">Срок</h2>
     <p class="lead" style="margin:4px 0 8px">Сейчас до выхода: <b>${left} ${pl(left,'день','дня','дней')}</b>, дата выхода ${fmt(addDays(pd(p.start),c.total-1))}.${adj?` <span class="tag rest">поправка куратора ${adj>0?'+':''}${adj}</span>`:''}</p>
     <div class="minirow" style="grid-template-columns:1fr auto auto"><div><label for="ctLeft">Сделать до выхода, дней</label><input id="ctLeft" type="number" min="0" max="400" inputmode="numeric" value="${left}"></div><button class="btn green" data-ctset="1">Сохранить</button>${adj?'<button class="btn ghost" data-ctreset="1">Убрать поправку</button>':''}</div>
-    <p class="note">Дальше срок живёт как обычно: пропуски отодвигают дату, УДО и вес — приближают.</p>`;
+    <p class="note">Дальше срок живёт как обычно: пропуски отодвигают дату, УДО и вес — приближают.</p>
+    <div class="minirow" style="grid-template-columns:1fr auto;margin-top:10px"><div><label for="csD">Дата старта (день 1)</label><input id="csD" type="date" value="${esc(p.start)}" max="${iso(new Date())}"></div><button class="btn" data-csset="1">Перенести старт</button></div>
+    <p class="note">Отметки, тренировки и меню остаются на своих календарных датах — меняется только номер дня. То, что было до новой даты старта, уберётся. Дата выхода сдвинется вместе со стартом.</p>`;
     // замеры: куратор может исправить вес или внести его за прошедший день
     const ms=(p.measurements||[]).filter(m=>m&&m.w).slice().sort((a,b)=>(b.t||0)-(a.t||0));
     h+=`<h2 style="margin-top:22px">Замеры веса</h2>
@@ -2001,6 +2003,14 @@ function renderMarks(){
   panel('marks').innerHTML=h;
   const qi=$('markQ');if(qi){qi.oninput=()=>{markQ=qi.value;const pos=qi.selectionStart;renderMarks();const n=$('markQ');n.focus();n.setSelectionRange(pos,pos)}}
 }
+/* перенос даты старта: всё, что привязано к номеру дня (отметки, план, меню), сдвигаем так, чтобы оно осталось на своей календарной дате */
+function shiftStart(p,nd){const k=Math.round((pd(nd)-pd(p.start))/DAY),mv=o=>{const r={};Object.entries(o||{}).forEach(([key,v])=>{const n=+key.slice(1)-k;if(/^d\d+$/.test(key)&&n>=1)r['d'+n]=v});return r};
+  let plan=(p.plan||[]).map(e=>({...e,d:e.d-k})).filter(e=>e.d>=1);
+  if(k<0){const used=new Set(plan.map(e=>e.w)),pool=shuffle(poolFor(p.rider,p.level).filter(w=>!used.has(w.id)));
+    plan=[...Array.from({length:-k},(_,i)=>({d:i+1,w:(pool[i]||pool[0]||{}).id,c:p.cycle})).filter(e=>e.w),...plan]}
+  const has=(p.measurements||[]).some(m=>m&&m.date===nd);
+  const measurements=(p.measurements||[]).map(m=>m&&m.date<nd&&!has?{...m,date:nd}:m);
+  return{start:nd,log:mv(p.log),plan,menu:mv(p.menu),measurements,startMoved:{from:p.start,to:nd,at:Date.now()}}}
 async function saveCurMeas(p,m,btn){
   btn.disabled=true;const list=(p.measurements||[]).filter(x=>x&&x.t!==m.t);list.push(m);list.sort((a,b)=>(a.t||0)-(b.t||0));
   try{await wait(Promise.all([db.collection(PART).doc(p.email).update({measurements:list}),
@@ -2019,6 +2029,15 @@ panel('marks').addEventListener('click',async e=>{
     try{await wait(db.collection(PART).doc(p.email).update({curAdj:adj||0,curAdjAt:Date.now()}),15000);p.curAdj=adj||0;p.curAdjAt=Date.now();x0.c=calc(p);renderMarks();renderRed();renderAll();
       const l2=x0.c.total-Math.max(x0.c.t,1);toast(`${p.name}: до выхода ${l2} ${pl(l2,'день','дня','дней')}`)}
     catch(err){ct.disabled=false;alert('Не сохранилось: '+(err.code||err.message))}return}
+  const cs=e.target.closest('[data-csset]');if(cs&&x0){const p=x0.p,nd=$('csD').value;
+    if(!nd||nd>iso(new Date()))return alert('Выбери дату не позже сегодняшней');if(nd===p.start)return alert('Старт и так '+fmt(pd(p.start)));
+    const k=Math.round((pd(nd)-pd(p.start))/DAY),lost=k>0?Object.keys(p.log||{}).filter(key=>+key.slice(1)<=k&&Object.values(p.log[key]||{}).some(v=>v)).length:0;
+    if(!confirm(`Перенести старт ${p.name} с ${fmt(pd(p.start))} на ${fmt(pd(nd))}?`+(lost?`\n\nОтметки за ${lost} ${pl(lost,'день','дня','дней')} до новой даты уберутся.`:'')))return;
+    cs.disabled=true;const u=shiftStart(p,nd);
+    try{await wait(Promise.all([db.collection(PART).doc(p.email).update(u),
+        db.collection(PART).doc(p.email+'~log').set({start:nd,log:u.log,meas:measMap(u.measurements)})]),15000);
+      Object.assign(p,u);x0.c=calc(p);renderMarks();renderRed();renderCases();renderAll();toast(`${p.name}: старт ${fmt(pd(nd))}, выход ${fmt(addDays(pd(nd),x0.c.total-1))}`)}
+    catch(err){cs.disabled=false;alert('Не сохранилось: '+(err.code||err.message))}return}
   const ad=e.target.closest('[data-cmadd]');if(ad&&x0){const p=x0.p,d=$('cmD').value,w=+String($('cmW').value).replace(',','.');
     if(!d||d<p.start||d>iso(new Date()))return alert('Выбери дату внутри срока, не позже сегодня');if(!(w>=30&&w<=300))return alert('Проверь вес: число от 30 до 300');
     const same=(p.measurements||[]).find(m=>m&&m.date===d&&m.w);
