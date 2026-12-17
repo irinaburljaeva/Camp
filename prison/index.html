@@ -718,7 +718,7 @@ async function refresh(){
   finally{menuReady=true}
 }
 // страница сама подхватывает новую версию: старые вкладки больше не живут днями со старым кодом
-const APP_V='20261216b';let verAt=0;
+const APP_V='20261217a';let verAt=0;
 async function checkVersion(){
   if(location.protocol==='file:'||Date.now()-verAt<6e5)return;verAt=Date.now();
   try{const r=await fetch(location.pathname+'?_='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APP_V='([^']+)'/);
@@ -934,12 +934,16 @@ function calc(p){
   const tone=p.track==='tone';
   if(!tone)weightAdj=weightShift(p,t,ms);
   const extra=weightAdj>0?Math.max(discipline,weightAdj):discipline+weightAdj;
-  const total=Math.max(t,p.planDays+extra-bonus+(+p.curAdj||0));   // curAdj — поправка срока куратором, дней
+  const base=p.planDays+extra-bonus+(+p.curAdj||0);   // curAdj — поправка срока куратором, дней
   const cur=lastWeight(p);
+  /* срок по плану прошёл, а до цели ещё не дошла: продлеваем по неделе (не «0 дней до выхода» навсегда).
+     Дошла до цели — выход сразу. Если срок задал куратор вручную, оставляем его решение. */
+  const over=!tone&&!(+p.curAdj)&&cur>p.goal&&t>=1&&t>=base;
+  const total=over?base+7*Math.ceil((t-base+1)/7):Math.max(t,base);
   const progress=tone?clamp(Math.round((t-1)/total*100),0,100):clamp(Math.round((p.startW-cur)/(p.startW-p.goal)*100),0,100);
   const lastM=ms.length?pd(ms[ms.length-1].date):pd(p.start);
   const measAgo=Math.round((pd(iso(new Date()))-lastM)/DAY);
-  return {t,wm,miss,food,discipline,weightAdj,bonus,run,streak,total,cur,progress,measAgo,recentMiss,tone,dropped:tone&&cur<p.startW-1,finished:tone?t>total:cur<=p.goal};
+  return {t,wm,miss,food,discipline,weightAdj,bonus,over,run,streak,total,cur,progress,measAgo,recentMiss,tone,dropped:tone&&cur<p.startW-1,finished:tone?t>total:cur<=p.goal};
 }
 
 /* ================= ПРОВЕРКА ЦЕЛИ ================= */
@@ -1890,7 +1894,7 @@ document.addEventListener('click',e=>{
   if(h&&P){e.preventDefault();e.stopPropagation();if(!$('pop').classList.contains('hidden')&&$('pop').dataset.k===h.dataset.hint){$('pop').classList.add('hidden');return}$('pop').dataset.k=h.dataset.hint;openPop(h,hintHtml(h.dataset.hint));return}
   if(!e.target.closest('#pop')||e.target.closest('.popx'))$('pop').classList.add('hidden');
 },true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape')$('pop').classList.add('hidden')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('pop').classList.add('hidden');if(tourI>=0){tourI=TOUR.length;tourStep()}}});
 const TOUR=[
   ['today','#tallyBox','Это твоя стена. Каждая черта — день срока. Выполнила задания — день засчитан мелом, пропустила — красная черта.'],
   ['today','#relRow','Дата выхода живая: пропуски отодвигают её, а 7 дней без пропусков — минус день срока.'],
@@ -1905,7 +1909,7 @@ function tourStep(){
   const[pane,sel,text]=TOUR[tourI];go(pane);const el=document.querySelector(sel);if(!el){tourI++;return tourStep()}
   if(el.closest('#tabbar'))$('tabbar').style.zIndex=31;
   el.classList.add('spot');el.scrollIntoView({block:'center',behavior:reduced?'auto':'smooth'});
-  if(!$('tourBlock')){const b=document.createElement('div');b.id='tourBlock';b.className='tour-block';document.body.appendChild(b)}
+  if(!$('tourBlock')){const b=document.createElement('div');b.id='tourBlock';b.className='tour-block';b.onclick=()=>{tourI++;tourStep()};document.body.appendChild(b)}   // тап мимо подсказки — дальше: если подсказка вдруг не видна (встроенный браузер, iframe), экран не «замерзает»
   if(!c){c=document.createElement('div');c.id='coach';c.className='coach';c.setAttribute('role','dialog');document.body.appendChild(c)}
   c.innerHTML=`<p>${text}</p><div class="cfoot"><button class="skip" data-tour="skip">Пропустить</button><span>${tourI+1} из ${TOUR.length}</span><button class="btn" data-tour="next">${tourI===TOUR.length-1?'Понятно':'Дальше'}</button></div>`;
   setTimeout(()=>{const r=el.getBoundingClientRect();c.style.top=r.top>innerHeight/2?'':Math.min(innerHeight-190,r.bottom+14)+'px';c.style.bottom=r.top>innerHeight/2?(innerHeight-r.top+14)+'px':'';c.querySelector('[data-tour=next]').focus()},reduced?0:350);
